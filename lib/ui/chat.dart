@@ -177,8 +177,16 @@ class _ChatViewState extends State<ChatView> {
     _scrolledUp.value = _scroll.offset > 400;
   }
 
-  void _scrollToBottom() =>
+  /// To the newest messages: the list is reversed, so offset 0.  From far
+  /// up at once, from near by scrolling.
+  void _scrollToBottom() {
+    if (!_scroll.hasClients || _scroll.offset == 0) return;
+    if (_scroll.offset > 4000) {
+      _scroll.jumpTo(0);
+    } else {
       _scroll.animateTo(0, duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic);
+    }
+  }
 
   @override
   void dispose() {
@@ -264,7 +272,12 @@ class _ChatViewState extends State<ChatView> {
           if (widget.narrow is! FilterNarrow) ...[
             TypingIndicator(narrow: widget.narrow),
             ScheduledBanner(narrow: widget.narrow),
-            ComposeBox(narrow: widget.narrow, defaultTopic: widget.defaultTopic, topics: widget.topics),
+            ComposeBox(
+              narrow: widget.narrow,
+              defaultTopic: widget.defaultTopic,
+              topics: widget.topics,
+              onSend: _scrollToBottom,
+            ),
           ],
         ],
       ),

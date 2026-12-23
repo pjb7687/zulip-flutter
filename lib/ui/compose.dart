@@ -23,7 +23,7 @@ import 'topic_picker.dart';
 /// a + button for photos, the camera, files, polls and calls; an emoji
 /// button; and send.
 class ComposeBox extends StatefulWidget {
-  const ComposeBox({super.key, required this.narrow, this.defaultTopic, this.topics = const []});
+  const ComposeBox({super.key, required this.narrow, this.defaultTopic, this.topics = const [], this.onSend});
 
   final Narrow narrow;
 
@@ -32,6 +32,9 @@ class ComposeBox extends StatefulWidget {
 
   /// For a whole channel, its topics, newest first, to pick from.
   final List<Topic> topics;
+
+  /// As a message is sent: the conversation goes to its newest messages.
+  final VoidCallback? onSend;
 
   /// The boxes open now, the latest last.
   static final _open = <_ComposeBoxState>[];
@@ -175,6 +178,7 @@ class _ComposeBoxState extends State<ComposeBox> {
     final messenger = ScaffoldMessenger.of(context);
     final l10n = context.l10n;
     if (!await _ensureTopic()) return false;
+    widget.onSend?.call();
     try {
       await _store.api.sendMessage(_destination, content);
       return true;
