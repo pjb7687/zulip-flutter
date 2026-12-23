@@ -277,9 +277,20 @@ flutter_launcher_icons:
     generate: true
     image_path: "apps/$key/icon.png"
 $adaptive''');
-  // Linux: the icon the packages put in the icon theme, under the app's ID.
-  Directory('linux/packaging').createSync(recursive: true);
-  File('apps/$key/icon.png').copySync('linux/packaging/icon.png');
+  // Linux: the icons the packages put in the icon theme, under the app's ID
+  // (apps/<key>/linux: <size>.png, transparent, and tray-<size>.png, the
+  // tray's), else the launcher icon.
+  final linuxIcons = Directory('linux/packaging/icons');
+  if (linuxIcons.existsSync()) linuxIcons.deleteSync(recursive: true);
+  linuxIcons.createSync(recursive: true);
+  final linuxSource = Directory('apps/$key/linux');
+  if (linuxSource.existsSync()) {
+    for (final f in linuxSource.listSync().whereType<File>()) {
+      f.copySync('${linuxIcons.path}/${f.uri.pathSegments.last}');
+    }
+  } else {
+    File('apps/$key/icon.png').copySync('${linuxIcons.path}/512.png');
+  }
   final result = await Process.run(
     Platform.resolvedExecutable,
     ['run', 'flutter_launcher_icons', '-f', iconConfig],

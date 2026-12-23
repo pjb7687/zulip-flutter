@@ -98,13 +98,18 @@ install(TARGETS ${BINARY_NAME} RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}"
 install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   COMPONENT Runtime)
 
-# The notification sounds (the Windows app's), and the icon for a window and
-# tray icon outside the packages (which put it in the icon theme).
+# The notification sounds (the Windows app's), and the icons for a window and
+# the tray outside the packages (which put them in the icon theme).
 file(GLOB ZULIP_SOUNDS "${CMAKE_CURRENT_SOURCE_DIR}/../windows/runner/resources/zulip_*.wav")
 install(FILES ${ZULIP_SOUNDS}
   DESTINATION "${INSTALL_BUNDLE_DATA_DIR}/sounds" COMPONENT Runtime)
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/icon.png"
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/icons/256.png"
   DESTINATION "${INSTALL_BUNDLE_DATA_DIR}" RENAME "${APPLICATION_ID}.png" COMPONENT Runtime)
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/icons/tray-48.png"
+  DESTINATION "${INSTALL_BUNDLE_DATA_DIR}" RENAME "${APPLICATION_ID}-tray.png" COMPONENT Runtime)
+# The color emoji font (Noto Color Emoji, OFL), which main.dart loads.
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/fonts/NotoColorEmoji.ttf"
+  DESTINATION "${INSTALL_BUNDLE_DATA_DIR}/fonts" COMPONENT Runtime)
 
 install(FILES "${FLUTTER_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)

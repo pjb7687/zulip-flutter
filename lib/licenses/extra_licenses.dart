@@ -18,8 +18,9 @@ void registerExtraLicenses() => LicenseRegistry.addLicense(_entries);
 Stream<LicenseEntry> _entries() async* {
   final android = defaultTargetPlatform == TargetPlatform.android;
   final windows = defaultTargetPlatform == TargetPlatform.windows;
+  final linux = defaultTargetPlatform == TargetPlatform.linux;
   final texts = <String, String>{};
-  for (final notice in [..._everywhere, if (android) ..._android, if (windows) ..._windows]) {
+  for (final notice in [..._everywhere, if (android) ..._android, if (windows) ..._windows, if (linux) ..._linux]) {
     final license = notice.license;
     yield LicenseEntryWithLineBreaks(notice.packages, [
       ?notice.notice,
@@ -269,6 +270,15 @@ Licensed under the GNU General Public License, version 2, with the Classpath Exc
 /// are the SDKs' own, as downloaded by the build (see the plugins'
 /// windows/CMakeLists.txt). When a plugin changes its SDK version, copy them
 /// again from build/windows/x64.
+const _linux = [
+  _Notice(['Noto Color Emoji'], '''
+The emoji on Linux: Noto Color Emoji 2.047 (https://github.com/googlefonts/noto-emoji).
+
+Copyright 2022 Google Inc.
+
+Licensed under the SIL Open Font License, Version 1.1.''', 'assets/licenses/OFL-1.1.txt'),
+];
+
 const _windows = [
   _Notice(['WebView2 SDK'], '''
 The Microsoft Edge WebView2 SDK (Microsoft.Web.WebView2 1.0.4258.31), whose loader desktop_webview_window links for the sign-in window.

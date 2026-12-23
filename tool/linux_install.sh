@@ -20,9 +20,18 @@ BUNDLE=build/linux/x64/release/bundle
 data=${XDG_DATA_HOME:-$HOME/.local/share}
 dest=$data/$BIN
 rm -rf "$dest"
-mkdir -p "$dest" "$data/applications" "$data/icons/hicolor/512x512/apps"
+mkdir -p "$dest" "$data/applications"
 cp -a "$BUNDLE/." "$dest/"
-cp linux/packaging/icon.png "$data/icons/hicolor/512x512/apps/$ID.png"
+# The icons in the icon theme (linux/packaging/icons: <size>.png, and
+# tray-<size>.png, the tray's), as tool/select_app.dart left them.
+for f in linux/packaging/icons/*.png; do
+  base=$(basename "$f" .png)
+  size=${base#tray-}
+  name=$ID
+  [ "$base" != "$size" ] && name=$ID-tray
+  mkdir -p "$data/icons/hicolor/${size}x${size}/apps"
+  cp "$f" "$data/icons/hicolor/${size}x${size}/apps/$name.png"
+done
 cat > "$data/applications/$ID.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application

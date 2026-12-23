@@ -141,12 +141,14 @@ static gboolean load_indicator() {
   return FALSE;
 }
 
-// The app's icon: the icon theme's (installed by the packages), else the
-// one in the app's data folder.
-static std::string icon_name() {
-  if (gtk_icon_theme_has_icon(gtk_icon_theme_get_default(), APP_ID)) return APP_ID;
-  std::string file = exe_dir() + "/data/" APP_ID ".png";
-  return g_file_test(file.c_str(), G_FILE_TEST_EXISTS) ? file : APP_ID;
+// The app's icon (or with suffix "-tray" the tray's, the outline in white
+// like the panel's other icons): the icon theme's (installed by the
+// packages), else the one in the app's data folder.
+static std::string icon_name(const char* suffix = "") {
+  std::string name = std::string(APP_ID) + suffix;
+  if (gtk_icon_theme_has_icon(gtk_icon_theme_get_default(), name.c_str())) return name;
+  std::string file = exe_dir() + "/data/" + name + ".png";
+  return g_file_test(file.c_str(), G_FILE_TEST_EXISTS) ? file : name;
 }
 
 static void reveal(MyApplication* self) {
@@ -176,7 +178,7 @@ static void on_tray_connection(GObject*, gboolean connected, gpointer data) {
 
 static void add_tray(MyApplication* self) {
   if (self->indicator != nullptr || !load_indicator()) return;
-  std::string icon = icon_name();
+  std::string icon = icon_name("-tray");
   self->indicator = indicator_api.create(APP_ID, icon.c_str(), 1 /* COMMUNICATIONS */);
   if (self->indicator == nullptr) return;
   if (indicator_api.set_title != nullptr) indicator_api.set_title(self->indicator, APP_NAME);

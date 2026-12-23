@@ -148,11 +148,19 @@ Color _lighten(Color color, double amount) {
 
 const fontFamily = 'Pretendard';
 
+/// The color emoji font the Linux app brings (main.dart loads it).
+const emojiFontFamily = 'Level4 Noto Color Emoji';
+
 /// Where Pretendard has no glyph.  Windows' emoji font has no national
 /// flags (a flag shows as two letters there): ahead of it, a font with only
-/// the flags, Twemoji's.
-final List<String>? fontFamilyFallback =
-    defaultTargetPlatform == TargetPlatform.windows ? const ['Twemoji Country Flags'] : null;
+/// the flags, Twemoji's.  On Linux the system's own choice is often a font
+/// with black and white emoji, or one with only some of them (DejaVu
+/// Sans): the app's color emoji font first.
+final List<String>? fontFamilyFallback = switch (defaultTargetPlatform) {
+  TargetPlatform.windows => const ['Twemoji Country Flags'],
+  TargetPlatform.linux => const [emojiFontFamily],
+  _ => null,
+};
 
 ThemeData buildTheme(Color brand, Brightness brightness) {
   final dark = brightness == Brightness.dark;
