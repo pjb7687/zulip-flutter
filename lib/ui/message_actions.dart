@@ -59,6 +59,17 @@ String _quoteOf(BuildContext context, ZulipStore store, Message message, String 
   return '$said\n${fence}quote\n$raw\n$fence';
 }
 
+/// A message's HTML with its links and pictures given whole addresses, to
+/// make sense pasted elsewhere.
+String _absoluteHtml(ZulipStore store, String html) {
+  final fragment = html_parser.parseFragment(html);
+  for (final el in fragment.querySelectorAll('a[href], img[src]')) {
+    final attribute = el.localName == 'a' ? 'href' : 'src';
+    el.attributes[attribute] = store.resolveUrl(el.attributes[attribute]!).toString();
+  }
+  return fragment.outerHtml;
+}
+
 /// The groups of a message's actions, with a line between groups.
 List<SheetAction> _grouped(List<List<SheetAction>> groups) => [
   for (final group in groups.where((g) => g.isNotEmpty))
@@ -184,10 +195,11 @@ List<SheetAction> _messageActions(BuildContext context, Message message, {String
       SheetAction(
         icon: selected != null ? Icons.notes_rounded : Icons.content_copy_rounded,
         label: l10n.copyText,
-        onTap: () {
-          Clipboard.setData(ClipboardData(text: plainText(message.content, keepLines: true)));
-          say(l10n.copied);
-        },
+        // Its Markdown, as Zulip takes it, and its formatting for apps that take rich text.
+        onTap: () => run(() async {
+          final raw = await store.api.getRawContent(message.id);
+          await RichClipboard.copy(text: raw, html: _absoluteHtml(store, message.content));
+        }, l10n.copied),
       ),
       SheetAction(
         icon: Icons.link_rounded,

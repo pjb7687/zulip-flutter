@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../auth/account.dart';
 import '../config/org_color.dart';
+import '../settings/widgets.dart' show Tr;
 import '../store/session.dart';
 import 'common.dart';
 import 'login_page.dart';
@@ -177,9 +178,11 @@ class OrganizationsCard extends StatelessWidget {
           name: a.realmName ?? Uri.parse(a.realmUrl).host,
           host: Uri.parse(a.realmUrl).host,
           color: a.color == null ? null : Color(a.color!),
-          trailing: a.key == current?.key
-              ? Icon(Icons.check_circle_rounded, color: primary, semanticLabel: l10n.orgCurrent)
-              : null,
+          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (a.key == current?.key)
+              Icon(Icons.check_circle_rounded, color: primary, semanticLabel: l10n.orgCurrent),
+            _AccountMenu(account: a),
+          ]),
           onTap: a.key == current?.key ? null : () => session.switchTo(a),
         ),
       const AddOrgRow(),
@@ -198,6 +201,46 @@ class OrganizationsCard extends StatelessWidget {
         ]),
       ),
     ]);
+  }
+}
+
+/// An organization's menu in the list: logging out of it, the one in use
+/// or another, which takes it from the list.
+class _AccountMenu extends StatelessWidget {
+  const _AccountMenu({required this.account});
+
+  final Account account;
+
+  @override
+  Widget build(BuildContext context) {
+    final session = SessionScope.of(context);
+    return PopupMenuButton<void>(
+      tooltip: context.t('조직 메뉴', 'Organization menu'),
+      icon: Icon(Icons.more_vert_rounded, color: AppColors.of(context).textSecondary),
+      itemBuilder: (context) => [
+        PopupMenuItem<void>(onTap: () => _logOut(context, session), child: Text(context.l10n.logout)),
+      ],
+    );
+  }
+
+  Future<void> _logOut(BuildContext context, Session session) async {
+    final name = account.realmName ?? Uri.parse(account.realmUrl).host;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(context.l10n.logout),
+        content: Text(context.l10n.logoutConfirm(name)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.l10n.cancel)),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.of(context).badge),
+            child: Text(context.l10n.logout),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await session.logOutOf(account);
   }
 }
 

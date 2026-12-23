@@ -14,6 +14,7 @@ import 'common.dart';
 import 'compose_suggestions.dart';
 import 'emoji_picker.dart';
 import 'poll.dart';
+import 'rich_clipboard.dart';
 import 'scheduled.dart';
 import 'theme.dart';
 import 'topic_picker.dart';
@@ -444,13 +445,14 @@ class _ComposeBoxState extends State<ComposeBox> {
   /// at all when the clipboard holds no text.
   Widget _contextMenu(BuildContext context, EditableTextState state) {
     final items = state.contextMenuButtonItems;
-    if (ClipboardFiles.instance.hasFile) {
+    final hadPaste = items.any((item) => item.type == ContextMenuButtonType.paste);
+    if (hadPaste || ClipboardFiles.instance.hasFile) {
       items.removeWhere((item) => item.type == ContextMenuButtonType.paste);
       items.add(ContextMenuButtonItem(
         type: ContextMenuButtonType.paste,
         onPressed: () {
           state.hideToolbar();
-          _pasteFile();
+          _paste();
         },
       ));
     }
@@ -471,7 +473,15 @@ class _ComposeBoxState extends State<ComposeBox> {
       return;
     }
     // Not a file after all: paste text as usual.
-    final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+    await _pasteText();
+  }
+
+  /// Paste, from the menu or the keyboard: a file, or text, rich text as
+  /// Markdown (rich_clipboard.dart).
+  Future<void> _paste() => ClipboardFiles.instance.hasFile ? _pasteFile() : _pasteText();
+
+  Future<void> _pasteText() async {
+    final text = await RichClipboard.pasteText();
     if (text != null && text.isNotEmpty && mounted) _insert(text);
   }
 
@@ -605,38 +615,47 @@ class _ComposeBoxState extends State<ComposeBox> {
                 icon: Icon(Icons.add_circle_outline_rounded, color: colors.textSecondary, size: 26),
               ),
               Expanded(
-                child: TextField(
-                  controller: _controller,
-                  focusNode: _focus,
-                  onChanged: _onTextChanged,
-                  // Pictures and files pasted, or inserted from the
-                  // keyboard (its clipboard, GIFs, stickers), are uploaded
-                  // and linked, as in Zulip's desktop app.
-                  contentInsertionConfiguration: ContentInsertionConfiguration(
-                    allowedMimeTypes: _insertableTypes,
-                    onContentInserted: _insertContent,
-                  ),
-                  contextMenuBuilder: _contextMenu,
-                  minLines: 1,
-                  maxLines: 6,
-                  textCapitalization: TextCapitalization.sentences,
-                  style: theme.textTheme.bodyLarge!.copyWith(fontSize: 15.5),
-                  decoration: InputDecoration(
-                    hintText: context.l10n.messageHint,
-                    isDense: true,
-                    contentPadding: const EdgeInsets.fromLTRB(16, 11, 4, 11),
-                    suffixIcon: IconButton(
-                      tooltip: context.l10n.emoji,
-                      onPressed: _pickEmoji,
-                      icon: Icon(Icons.emoji_emotions_outlined, color: colors.textSecondary),
+                // Ctrl+V or ⌘V as the menu's Paste.
+                child: Actions(
+                  actions: {
+                    PasteTextIntent: CallbackAction<PasteTextIntent>(onInvoke: (_) {
+                      _paste();
+                      return null;
+                    }),
+                  },
+                    child: TextField(
+                    controller: _controller,
+                    focusNode: _focus,
+                    onChanged: _onTextChanged,
+                    // Pictures and files pasted, or inserted from the
+                    // keyboard (its clipboard, GIFs, stickers), are uploaded
+                    // and linked, as in Zulip's desktop app.
+                    contentInsertionConfiguration: ContentInsertionConfiguration(
+                      allowedMimeTypes: _insertableTypes,
+                      onContentInserted: _insertContent,
                     ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(22),
-                      borderSide: BorderSide.none,
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(22),
-                      borderSide: BorderSide.none,
+                    contextMenuBuilder: _contextMenu,
+                    minLines: 1,
+                    maxLines: 6,
+                    textCapitalization: TextCapitalization.sentences,
+                    style: theme.textTheme.bodyLarge!.copyWith(fontSize: 15.5),
+                    decoration: InputDecoration(
+                      hintText: context.l10n.messageHint,
+                      isDense: true,
+                      contentPadding: const EdgeInsets.fromLTRB(16, 11, 4, 11),
+                      suffixIcon: IconButton(
+                        tooltip: context.l10n.emoji,
+                        onPressed: _pickEmoji,
+                        icon: Icon(Icons.emoji_emotions_outlined, color: colors.textSecondary),
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(22),
+                        borderSide: BorderSide.none,
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(22),
+                        borderSide: BorderSide.none,
+                      ),
                     ),
                   ),
                 ),

@@ -28,6 +28,7 @@ struct _MyApplication {
   GtkWindow* window;
   FlMethodChannel* window_channel;
   FlMethodChannel* links_channel;
+  FlMethodChannel* clipboard_channel;
   gboolean start_hidden;
   gboolean close_to_tray;
   gboolean quitting;
@@ -243,6 +244,85 @@ static gboolean quit_later(gpointer data) {
   return G_SOURCE_REMOVE;
 }
 
+// Rich text on the clipboard (lib/ui/rich_clipboard.dart): a message copied as its Markdown and its HTML;
+// rich text to paste, as HTML.
+typedef struct {
+  gchar* text;
+  gchar* html;
+} RichClip;
+
+enum { kRichText = 0, kRichHtml = 1 };
+
+static void rich_clip_get(GtkClipboard*, GtkSelectionData* selection, guint info, gpointer data) {
+  RichClip* clip = static_cast<RichClip*>(data);
+  if (info == kRichHtml) {
+    gtk_selection_data_set(selection, gtk_selection_data_get_target(selection), 8,
+                           reinterpret_cast<const guchar*>(clip->html), strlen(clip->html));
+  } else {
+    gtk_selection_data_set_text(selection, clip->text, -1);
+  }
+}
+
+static void rich_clip_clear(GtkClipboard*, gpointer data) {
+  RichClip* clip = static_cast<RichClip*>(data);
+  g_free(clip->text);
+  g_free(clip->html);
+  g_free(clip);
+}
+
+static void on_html_received(GtkClipboard*, GtkSelectionData* selection, gpointer data) {
+  FlMethodCall* call = FL_METHOD_CALL(data);
+  g_autoptr(FlValue) result = nullptr;
+  gint length = 0;
+  const guchar* bytes = selection != nullptr ? gtk_selection_data_get_data_with_length(selection, &length) : nullptr;
+  if (bytes != nullptr && length > 0) {
+    g_autofree gchar* html = nullptr;
+    // Firefox and Chromium give UTF-16 with a byte order mark; others UTF-8.
+    if (length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE) {
+      html = g_convert(reinterpret_cast<const gchar*>(bytes + 2), length - 2, "UTF-8", "UTF-16LE", nullptr, nullptr, nullptr);
+    } else {
+      html = g_strndup(reinterpret_cast<const gchar*>(bytes), length);
+    }
+    if (html != nullptr && g_utf8_validate(html, -1, nullptr)) result = fl_value_new_string(html);
+  }
+  fl_method_call_respond_success(call, result, nullptr);
+  g_object_unref(call);
+}
+
+static void on_clipboard_call(FlMethodChannel*, FlMethodCall* call, gpointer) {
+  const gchar* method = fl_method_call_get_name(call);
+  FlValue* args = fl_method_call_get_args(call);
+  GtkClipboard* clipboard = gtk_clipboard_get(GDK_SELECTION_CLIPBOARD);
+  if (strcmp(method, "writeRich") == 0) {
+    auto argument = [args](const char* name) -> const gchar* {
+      FlValue* value = args != nullptr && fl_value_get_type(args) == FL_VALUE_TYPE_MAP ? fl_value_lookup_string(args, name) : nullptr;
+      return value != nullptr && fl_value_get_type(value) == FL_VALUE_TYPE_STRING ? fl_value_get_string(value) : "";
+    };
+    RichClip* clip = g_new0(RichClip, 1);
+    clip->text = g_strdup(argument("text"));
+    clip->html = g_strdup(argument("html"));
+    static const GtkTargetEntry targets[] = {
+        {const_cast<gchar*>("text/html"), 0, kRichHtml},
+        {const_cast<gchar*>("UTF8_STRING"), 0, kRichText},
+        {const_cast<gchar*>("text/plain;charset=utf-8"), 0, kRichText},
+        {const_cast<gchar*>("TEXT"), 0, kRichText},
+        {const_cast<gchar*>("STRING"), 0, kRichText},
+        {const_cast<gchar*>("text/plain"), 0, kRichText},
+    };
+    if (gtk_clipboard_set_with_data(clipboard, targets, G_N_ELEMENTS(targets), rich_clip_get, rich_clip_clear, clip)) {
+      fl_method_call_respond_success(call, nullptr, nullptr);
+    } else {
+      rich_clip_clear(nullptr, clip);
+      fl_method_call_respond_error(call, "copy_failed", nullptr, nullptr, nullptr);
+    }
+  } else if (strcmp(method, "readHtml") == 0) {
+    gtk_clipboard_request_contents(clipboard, gdk_atom_intern_static_string("text/html"), on_html_received,
+                                   g_object_ref(call));
+  } else {
+    fl_method_call_respond_not_implemented(call, nullptr);
+  }
+}
+
 static void on_window_call(FlMethodChannel*, FlMethodCall* call, gpointer data) {
   MyApplication* self = MY_APPLICATION(data);
   const gchar* method = fl_method_call_get_name(call);
@@ -392,6 +472,8 @@ static void create_window(MyApplication* self) {
   self->window_channel = fl_method_channel_new(messenger, "zulip/window", FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(self->window_channel, on_window_call, self, nullptr);
   self->links_channel = fl_method_channel_new(messenger, "zulip/links", FL_METHOD_CODEC(codec));
+  self->clipboard_channel = fl_method_channel_new(messenger, "zulip/clipboard", FL_METHOD_CODEC(codec));
+  fl_method_channel_set_method_call_handler(self->clipboard_channel, on_clipboard_call, self, nullptr);
 
   self->close_to_tray = read_setting("closeToTray", TRUE);
   if (self->close_to_tray) add_tray(self);
@@ -469,6 +551,7 @@ static void my_application_dispose(GObject* object) {
   MyApplication* self = MY_APPLICATION(object);
   g_clear_object(&self->window_channel);
   g_clear_object(&self->links_channel);
+  g_clear_object(&self->clipboard_channel);
   G_OBJECT_CLASS(my_application_parent_class)->dispose(object);
 }
 

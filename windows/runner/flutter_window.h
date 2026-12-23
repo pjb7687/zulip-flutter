@@ -45,6 +45,9 @@ class FlutterWindow : public Win32Window {
   // The window and its tray icon, from Dart (lib/desktop/desktop_window.dart).
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> window_;
 
+  // Rich text on the clipboard, from Dart (lib/ui/rich_clipboard.dart).
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> clipboard_;
+
   // Shows the window again, from the tray or minimized, in front.
   void Reveal();
   void AddTray();

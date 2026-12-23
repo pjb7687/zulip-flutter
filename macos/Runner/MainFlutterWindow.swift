@@ -38,6 +38,25 @@ class MainFlutterWindow: NSWindow, NSWindowDelegate {
     channel.setMethodCallHandler { [weak self] call, result in
       self?.handle(call, result)
     }
+    // Rich text on the pasteboard (lib/ui/rich_clipboard.dart): a message copied as its Markdown and
+    // its HTML; rich text to paste, as HTML.
+    let clipboard = FlutterMethodChannel(
+      name: "zulip/clipboard", binaryMessenger: flutterViewController.engine.binaryMessenger)
+    clipboard.setMethodCallHandler { call, result in
+      let pasteboard = NSPasteboard.general
+      switch call.method {
+      case "writeRich":
+        let args = call.arguments as? [String: Any]
+        pasteboard.clearContents()
+        pasteboard.setString(args?["html"] as? String ?? "", forType: .html)
+        pasteboard.setString(args?["text"] as? String ?? "", forType: .string)
+        result(nil)
+      case "readHtml":
+        result(pasteboard.string(forType: .html))
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
     delegate = self
     openItem.target = self
     quitItem.target = self

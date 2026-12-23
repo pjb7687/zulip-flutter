@@ -4,6 +4,9 @@
 
 #include <mmsystem.h>
 
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <optional>
 #include <string>
 #include <vector>
@@ -45,6 +48,87 @@ std::wstring Wide(const std::string& text) {
 
 // One argument as CommandLineToArgvW reads it back (quotes and the
 // backslashes before them escaped).
+// Rich text on the clipboard (lib/ui/rich_clipboard.dart): Windows' "HTML Format", UTF-8 with a header
+// that says where the fragment is (https://learn.microsoft.com/windows/win32/dataxchg/html-clipboard-format).
+UINT HtmlFormat() {
+  static const UINT format = ::RegisterClipboardFormatW(L"HTML Format");
+  return format;
+}
+
+std::string CfHtml(const std::string& fragment) {
+  const char* header = "Version:0.9\r\nStartHTML:%010d\r\nEndHTML:%010d\r\nStartFragment:%010d\r\nEndFragment:%010d\r\n";
+  const std::string prefix = "<html><body>\r\n<!--StartFragment-->";
+  const std::string suffix = "<!--EndFragment-->\r\n</body></html>";
+  char buffer[160];
+  const int start_html = ::snprintf(buffer, sizeof buffer, header, 0, 0, 0, 0);
+  const int start_fragment = start_html + static_cast<int>(prefix.size());
+  const int end_fragment = start_fragment + static_cast<int>(fragment.size());
+  const int end_html = end_fragment + static_cast<int>(suffix.size());
+  ::snprintf(buffer, sizeof buffer, header, start_html, end_html, start_fragment, end_fragment);
+  return std::string(buffer) + prefix + fragment + suffix;
+}
+
+bool PutClipboard(UINT format, const void* data, size_t size) {
+  HGLOBAL memory = ::GlobalAlloc(GMEM_MOVEABLE, size);
+  if (memory == nullptr) return false;
+  void* target = ::GlobalLock(memory);
+  if (target == nullptr) {
+    ::GlobalFree(memory);
+    return false;
+  }
+  ::memcpy(target, data, size);
+  ::GlobalUnlock(memory);
+  if (::SetClipboardData(format, memory) == nullptr) {
+    ::GlobalFree(memory);
+    return false;
+  }
+  return true;
+}
+
+// The text (with Windows' line ends) and its HTML, together.
+bool WriteRich(HWND window, const std::string& text, const std::string& html) {
+  if (!::OpenClipboard(window)) return false;
+  ::EmptyClipboard();
+  std::string crlf;
+  for (char c : text) {
+    if (c == '\n' && (crlf.empty() || crlf.back() != '\r')) crlf += '\r';
+    crlf += c;
+  }
+  const std::wstring wide = Wide(crlf);
+  bool ok = PutClipboard(CF_UNICODETEXT, wide.c_str(), (wide.size() + 1) * sizeof(wchar_t));
+  const std::string cf_html = CfHtml(html);
+  ok = PutClipboard(HtmlFormat(), cf_html.c_str(), cf_html.size() + 1) && ok;
+  ::CloseClipboard();
+  return ok;
+}
+
+// The HTML of rich text on the clipboard (its fragment), if there is any.
+std::optional<std::string> ReadHtml(HWND window) {
+  if (!::IsClipboardFormatAvailable(HtmlFormat()) || !::OpenClipboard(window)) return std::nullopt;
+  std::optional<std::string> html;
+  if (HANDLE data = ::GetClipboardData(HtmlFormat())) {
+    if (const char* bytes = static_cast<const char*>(::GlobalLock(data))) {
+      const std::string cf_html(bytes, ::strnlen(bytes, ::GlobalSize(data)));
+      ::GlobalUnlock(data);
+      auto offset = [&cf_html](const char* key) -> long {
+        const size_t at = cf_html.find(key);
+        return at == std::string::npos ? -1 : ::strtol(cf_html.c_str() + at + ::strlen(key), nullptr, 10);
+      };
+      long start = offset("StartFragment:");
+      long end = offset("EndFragment:");
+      if (start < 0 || end <= start || static_cast<size_t>(end) > cf_html.size()) {
+        start = offset("StartHTML:");
+        end = offset("EndHTML:");
+      }
+      if (start >= 0 && end > start && static_cast<size_t>(end) <= cf_html.size()) {
+        html = cf_html.substr(start, end - start);
+      }
+    }
+  }
+  ::CloseClipboard();
+  return html;
+}
+
 std::wstring QuoteArgument(const std::wstring& arg) {
   if (!arg.empty() && arg.find_first_of(L" \t\n\v\"") == std::wstring::npos) return arg;
   std::wstring out = L"\"";
@@ -127,6 +211,37 @@ bool FlutterWindow::OnCreate() {
   window_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
       flutter_controller_->engine()->messenger(), "zulip/window",
       &flutter::StandardMethodCodec::GetInstance());
+  clipboard_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+      flutter_controller_->engine()->messenger(), "zulip/clipboard",
+      &flutter::StandardMethodCodec::GetInstance());
+  clipboard_->SetMethodCallHandler(
+      [this](const flutter::MethodCall<flutter::EncodableValue>& call,
+             std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
+        if (call.method_name() == "writeRich") {
+          const auto* args = std::get_if<flutter::EncodableMap>(call.arguments());
+          auto argument = [args](const char* name) -> std::string {
+            if (args == nullptr) return "";
+            const auto found = args->find(flutter::EncodableValue(name));
+            if (found == args->end()) return "";
+            const auto* value = std::get_if<std::string>(&found->second);
+            return value != nullptr ? *value : "";
+          };
+          if (WriteRich(GetHandle(), argument("text"), argument("html"))) {
+            result->Success();
+          } else {
+            result->Error("copy_failed");
+          }
+        } else if (call.method_name() == "readHtml") {
+          const auto html = ReadHtml(GetHandle());
+          if (html) {
+            result->Success(flutter::EncodableValue(*html));
+          } else {
+            result->Success();
+          }
+        } else {
+          result->NotImplemented();
+        }
+      });
   window_->SetMethodCallHandler(
       [this](const flutter::MethodCall<flutter::EncodableValue>& call,
              std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {

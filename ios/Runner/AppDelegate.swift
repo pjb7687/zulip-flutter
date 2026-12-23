@@ -31,6 +31,21 @@ import UIKit
           }
           UIPasteboard.general.image = image
           result(nil)
+        case "writeRich":
+          // A message copied: its Markdown as text, its formatting as HTML (lib/ui/rich_clipboard.dart).
+          let args = call.arguments as? [String: Any]
+          let text = args?["text"] as? String ?? ""
+          let html = args?["html"] as? String ?? ""
+          UIPasteboard.general.setItems(
+            [["public.utf8-plain-text": text, "public.html": Data(html.utf8)]], options: [:])
+          result(nil)
+        case "readHtml":
+          // Rich text to paste, as HTML; nil when the pasteboard holds none.
+          if let data = UIPasteboard.general.data(forPasteboardType: "public.html") {
+            result(String(data: data, encoding: .utf8))
+          } else {
+            result(nil)
+          }
         case "hasFile":
           result(UIPasteboard.general.hasImages)
         case "readFile":

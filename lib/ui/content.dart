@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/gestures.dart';
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html_parser;
@@ -443,10 +444,36 @@ class _Renderer {
 
   // Inline content.
 
+  TextStyle _linkStyle(TextStyle style) => style.copyWith(
+        color: colors.link,
+        decoration: colors.underlineLinks ? TextDecoration.underline : null,
+        decorationColor: colors.link,
+        fontWeight: colors.underlineLinks ? null : FontWeight.w500,
+      );
+
+  /// [text] with its telephone numbers as links that call them.
+  List<InlineSpan> phoneSpans(String text, TextStyle linkStyle) {
+    final spans = <InlineSpan>[];
+    var at = 0;
+    for (final match in phoneNumberPattern.allMatches(text)) {
+      if (match.start > at) spans.add(TextSpan(text: text.substring(at, match.start)));
+      final number = match[0]!;
+      final recognizer = TapGestureRecognizer()..onTap = () => launchUrl(telUri(number));
+      recognizers.add(recognizer);
+      spans.add(TextSpan(text: number, style: linkStyle, recognizer: recognizer));
+      at = match.end;
+    }
+    if (at < text.length) spans.add(TextSpan(text: text.substring(at)));
+    return spans;
+  }
+
   List<InlineSpan> inline(dom.Node node, TextStyle style) {
     if (node is dom.Text) {
       final text = node.text.replaceAll('\n', '');
-      return text.isEmpty ? const [] : [TextSpan(text: text)];
+      if (text.isEmpty) return const [];
+      // On a phone, telephone numbers call (not in a link or code).
+      if (_dialable && !_inLinkOrCode(node)) return phoneSpans(text, _linkStyle(style));
+      return [TextSpan(text: text)];
     }
     if (node is! dom.Element) return const [];
     final el = node;
@@ -479,12 +506,7 @@ class _Renderer {
         ];
       case 'a':
         final href = el.attributes['href'];
-        final linkStyle = style.copyWith(
-          color: colors.link,
-          decoration: colors.underlineLinks ? TextDecoration.underline : null,
-          decorationColor: colors.link,
-          fontWeight: colors.underlineLinks ? null : FontWeight.w500,
-        );
+        final linkStyle = _linkStyle(style);
         if (href == null) return [styled(linkStyle)];
         final url = store.resolveUrl(href);
         final recognizer = TapGestureRecognizer()..onTap = () => openLink(context, store, url);
@@ -579,6 +601,30 @@ class _Renderer {
 
 /// A link's text: in the link's [style], and tappable everywhere.
 ///
+/// Whether this device makes calls: a phone's telephone numbers are links.
+bool get _dialable => !kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
+
+bool _inLinkOrCode(dom.Node node) {
+  for (var parent = node.parent; parent != null; parent = parent.parent) {
+    if (const {'a', 'code', 'pre'}.contains(parent.localName)) return true;
+  }
+  return false;
+}
+
+/// Korean telephone numbers as people write them: mobile (010-1234-5678),
+/// with an area code (02-123-4567, 051-510-1234), 070 and 050x numbers,
+/// with +82, and company numbers (1588-1234, with the hyphen only).  Not
+/// inside longer runs of digits.
+final phoneNumberPattern = RegExp(
+  r'(?<![\d+])(?:'
+  r'(?:\+82[-. ]?|0)(?:1[016789]|2|[3-6][1-5]|70|50[2-8])[-. )]?\d{3,4}[-. ]?\d{4}'
+  r'|(?:15|16|18)\d{2}-\d{4}'
+  r')(?!\d)',
+);
+
+/// A `tel:` link to [number]: its digits, and + for a country code.
+Uri telUri(String number) => Uri(scheme: 'tel', path: number.replaceAll(RegExp(r'[^\d+]'), ''));
+
 /// A span's recognizer only hears taps on its own text, not its children's,
 /// so every piece of the link's text gets it; the style stays on the outer
 /// span, which the pieces inherit.

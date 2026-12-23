@@ -42,6 +42,16 @@ class MainActivity : FlutterActivity() {
         } catch (e: Exception) {
           result.error("copy_failed", e.message, null)
         }
+        // A message copied: its Markdown as text, its formatting as HTML (lib/ui/rich_clipboard.dart).
+        "writeRich" -> {
+          val text = call.argument<String>("text") ?: ""
+          val html = call.argument<String>("html") ?: ""
+          clipboard.setPrimaryClip(ClipData.newHtmlText("message", text, html))
+          result.success(null)
+        }
+        // Rich text to paste, as HTML; null when the clipboard holds none.
+        "readHtml" -> result.success(
+          clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.htmlText)
         "hasFile" -> result.success(clipHasFile(clipboard))
         // Reading a big file takes a while: off the main thread.
         "readFile" -> Thread {

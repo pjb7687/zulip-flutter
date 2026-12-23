@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../api/zulip_api.dart';
 import '../auth/account.dart';
 import '../config/org_color.dart';
 import '../notifications/notifications.dart';
@@ -149,6 +150,19 @@ class Session extends ChangeNotifier {
     await Notifications.clearAll();
     await AccountStorage.clear();
     _set(SessionStatus.loggedOut);
+  }
+
+  /// Logs out of [account], the one in use (as [logOut]) or another kept
+  /// one, which goes from the list without leaving the one in use.
+  Future<void> logOutOf(Account account) async {
+    if (account.key == _account?.key) return logOut();
+    final others = _accounts.where((a) => a.key != account.key);
+    final api = ZulipApi(realmUrl: Uri.parse(account.realmUrl), email: account.email, apiKey: account.apiKey);
+    await PushRegistrar.forget(account, api, last: others.isEmpty);
+    await Notifications.clearAccount(account);
+    await AccountStorage.remove(account);
+    _accounts = await AccountStorage.readAll();
+    if (!_disposed) notifyListeners();
   }
 
   /// Lets go of the store in use, once the screens using it are gone.
