@@ -1,0 +1,648 @@
+{
+  "@@locale": "en",
+  "tabFriends": "People",
+  "tabChats": "Chats",
+  "tabChannels": "Channels",
+  "tabMore": "More",
+  "searchHint": "Search",
+  "loginEmail": "Email",
+  "loginUsername": "Username",
+  "loginPassword": "Password",
+  "loginButton": "Log in",
+  "loginWith": "Log in with {method}",
+  "@loginWith": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "loginOr": "or",
+  "loginFailed": "Couldn't log in: {error}",
+  "@loginFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "loginNoMethods": "This server has no login method this app supports.",
+  "serverUnreachable": "Couldn't reach {server}.",
+  "@serverUnreachable": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "serverNotConfigured": "This app has no server set up.",
+  "retry": "Retry",
+  "noChats": "No conversations yet.",
+  "noChannels": "You haven't joined any channels.",
+  "noTopics": "No topics yet.",
+  "noFriends": "No one here yet.",
+  "cancel": "Cancel",
+  "start": "Start",
+  "messageHint": "Message",
+  "sendFailed": "Couldn't send the message: {error}",
+  "@sendFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "loadFailed": "Couldn't load",
+  "noMessages": "No messages yet.",
+  "aboutVersion": "Version {version} ({build})",
+  "@aboutVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "build": {
+        "type": "int"
+      }
+    }
+  },
+  "close": "Close",
+  "about": "About this app",
+  "openSourceLicenses": "Open source licenses",
+  "aboutBasedOnZulip": "Built on Zulip, open source under the Apache License 2.0.",
+  "@openSourceLicenses": {
+    "description": "More tab: opens the list of open source software the app uses, with their licenses."
+  },
+  "logout": "Log out",
+  "logoutConfirm": "Log out of {realm}?",
+  "@logoutConfirm": {
+    "placeholders": {
+      "realm": {
+        "type": "String"
+      }
+    }
+  },
+  "yesterday": "Yesterday",
+  "notesToSelf": "Notes to self",
+  "reconnecting": "Reconnecting…",
+  "unknownUser": "Unknown user",
+  "noChatsDetail": "Start one from the People tab.",
+  "noMessagesDetail": "Send the first message.",
+  "noSearchResults": "No results.",
+  "sendMessage": "Message",
+  "send": "Send",
+  "generalChat": "general chat",
+  "photo": "Photo",
+  "spoiler": "Spoiler",
+  "edited": "edited",
+  "reactedWith": "{names} reacted with {emoji}",
+  "@reactedWith": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      },
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "copySelection": "Copy selection",
+  "copyText": "Copy text",
+  "copied": "Copied.",
+  "reactionFailed": "Couldn't react: {error}",
+  "@reactionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "sectionDesktop": "Desktop",
+  "notifyWhileActive": "Notify while in use",
+  "notifyWhileActiveSubtitle": "When off, notifies only while in the tray or another window is in use.",
+  "closeToTray": "Close to the tray",
+  "closeToTraySubtitle": "Keeps running in the tray, with notifications, after the window closes.",
+  "startWithWindows": "Start with Windows",
+  "startWithWindowsSubtitle": "Starts in the tray when the computer starts.",
+  "startAtLogin": "Open at login",
+  "startAtLoginSubtitle": "Starts in the tray when you log in.",
+  "startAtLoginSubtitleMac": "Starts in the menu bar when you log in to your Mac.",
+  "closeToMenuBar": "Close to the menu bar",
+  "closeToMenuBarSubtitle": "Keeps running in the menu bar, with notifications, after the window closes.",
+  "macNotificationSettings": "macOS notification settings",
+  "desktopNotifications": "New message notifications",
+  "desktopNotificationsSubtitle": "Shows direct messages and mentions as notifications.",
+  "windowsNotificationSettings": "Windows notification settings",
+  "trayOpen": "Open",
+  "trayQuit": "Quit",
+  "sectionApp": "App",
+  "loginTagline": "Where we talk together",
+  "newChat": "New chat",
+  "selectPeople": "People to talk with",
+  "startChat": "Start chat",
+  "startGroupChat": "Start group chat ({count})",
+  "@startGroupChat": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "newChannel": "Create a channel",
+  "newChannelSubtitle": "A place to talk about one subject",
+  "browseChannels": "Browse channels",
+  "browseChannelsSubtitle": "Find and join other channels",
+  "channelMenu": "Channel menu",
+  "channelName": "Channel name",
+  "channelNameHint": "e.g. Lab news",
+  "channelDescription": "Change description",
+  "channelDescriptionHint": "What is this channel about?",
+  "channelVisibility": "Who can see it",
+  "channelPublic": "Public",
+  "channelPublicDetail": "Anyone in the organization can find and join it",
+  "channelPrivate": "Private",
+  "channelPrivateDetail": "Only people who are added can see it",
+  "channelMakeDefault": "Make it a default channel",
+  "channelMakeDefaultDetail": "New members join this channel automatically.",
+  "create": "Create",
+  "createFailed": "Couldn't create it: {error}",
+  "@createFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "channelCreated": "Channel created.",
+  "channelExists": "You're already in a channel named {name}.",
+  "@channelExists": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "join": "Join",
+  "joined": "Joined",
+  "joinFailed": "Couldn't join: {error}",
+  "@joinFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "noOtherChannels": "No channels to show.",
+  "leave": "Leave",
+  "leaveChannel": "Leave channel",
+  "leaveChannelConfirm": "Leave #{channel}?",
+  "@leaveChannelConfirm": {
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      }
+    }
+  },
+  "leaveChannelDetail": "You can rejoin any time from Browse channels.",
+  "leaveChannelPrivateDetail": "This channel is private: you'll need to be added again to come back.",
+  "archive": "Archive",
+  "channelFilter": "Channels to show",
+  "channelFilterRecent": "Active in the last 3 months",
+  "channelFilterUnread": "With unread messages",
+  "channelFilterAll": "All channels",
+  "channelFilterShowHidden": "Show {count} hidden channels",
+  "@channelFilterShowHidden": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteChannel": "Archive channel",
+  "deleteChannelConfirm": "Archive #{channel}?",
+  "@deleteChannelConfirm": {
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteChannelDetail": "It disappears for everyone. Administrators can restore archived channels.",
+  "delete": "Delete",
+  "actionFailed": "Couldn't do that: {error}",
+  "@actionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "topicHint": "Topic",
+  "allTopics": "All",
+  "typingOne": "{name} is typing",
+  "@typingOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "typingTwo": "{first} and {second} are typing",
+  "@typingTwo": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "typingMany": "Several people are typing",
+  "typing": "typing",
+  "next": "Continue",
+  "save": "Save",
+  "notificationChannelMessages": "Messages",
+  "@notificationChannelMessages": {
+    "description": "Name of the Android notification channel for new messages."
+  },
+  "notificationChannelMessagesDescription": "New messages in your chats and channels",
+  "notificationSelf": "Me",
+  "@notificationSelf": {
+    "description": "How the user appears in a notification's conversation."
+  },
+  "notificationTestTitle": "Notifications work",
+  "notificationTestBody": "This is a test notification from {server}.",
+  "@notificationTestBody": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationNewMessages": "{count, plural, =1{1 new message} other{{count} new messages}}",
+  "@notificationNewMessages": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "topicChoose": "Choose a topic",
+  "topicSearchHint": "Find a topic or name a new one",
+  "topicCreate": "Start new topic \"{name}\"",
+  "@topicCreate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "topicsTitle": "Topics",
+  "emoji": "Emoji",
+  "emojiSearchHint": "Search emoji",
+  "emojiMore": "More emoji",
+  "emojiRecent": "Recent",
+  "emojiCustom": "Custom",
+  "emojiSmileys": "Smileys & emotion",
+  "emojiPeople": "People & body",
+  "emojiAnimals": "Animals & nature",
+  "emojiFood": "Food & drink",
+  "emojiActivities": "Activities",
+  "emojiTravel": "Travel & places",
+  "emojiObjects": "Objects",
+  "emojiSymbols": "Symbols",
+  "emojiFlags": "Flags",
+  "attach": "Attach",
+  "attachPhoto": "Photo",
+  "attachCamera": "Camera",
+  "attachFile": "File",
+  "attachPoll": "Poll",
+  "attachVideoCall": "Video call",
+  "attachVoiceCall": "Voice call",
+  "uploading": "Uploading {name}…",
+  "@uploading": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "uploadFailed": "Couldn't upload {name}: {error}",
+  "@uploadFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "uploadTooBig": "{name} is over the {limit} MB limit.",
+  "@uploadTooBig": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "pollCreateTitle": "New poll",
+  "pollQuestion": "Question",
+  "pollOption": "Option {number}",
+  "@pollOption": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "pollAddOption": "Add option",
+  "pollCreate": "Create",
+  "pollNewOptionHint": "Add an option",
+  "pollVoters": "{count, plural, =0{No votes} other{{count} votes}}",
+  "@pollVoters": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "callVideoLink": "Join video call.",
+  "callVoiceLink": "Join voice call.",
+  "callVideo": "Video call",
+  "callVoice": "Voice call",
+  "callJoin": "Join",
+  "editMessage": "Edit",
+  "editMessageTitle": "Edit message",
+  "deleteMessageConfirm": "Delete this message?",
+  "deleteMessageDetail": "It will disappear for everyone in the conversation.",
+  "presenceActive": "Online",
+  "presenceIdle": "Away",
+  "sectionSettings": "Settings",
+  "personalSettings": "Personal settings",
+  "personalSettingsSubtitle": "Profile, notifications, preferences",
+  "organizationSettings": "Manage organization",
+  "language": "Language",
+  "languageSystem": "Use system setting",
+  "topicShowOnly": "Show only this topic",
+  "topicDelete": "Delete topic",
+  "topicDeleteConfirm": "Delete the topic \"{topic}\"?",
+  "@topicDeleteConfirm": {
+    "placeholders": {
+      "topic": {
+        "type": "String"
+      }
+    }
+  },
+  "topicDeleteDetail": "All messages in this topic will be deleted. This can't be undone.",
+  "topicDeleted": "Topic deleted",
+  "topicMute": "Mute topic",
+  "topicUnmute": "Unmute topic",
+  "topicFollow": "Follow topic",
+  "topicUnfollow": "Unfollow topic",
+  "orgChooseTagline": "Enter your Zulip organization's address.",
+  "orgChooseOther": "Use another server",
+  "paneNothingOpenChannel": "Pick a channel from the list.",
+  "paneNothingOpen": "Pick a conversation from the list.",
+  "@paneNothingOpen": {
+    "description": "Shown on a tablet or desktop beside the list while no conversation is open."
+  },
+  "orgSwitch": "Switch",
+  "orgsTitle": "Organizations",
+  "orgCurrent": "In use",
+  "moveTitle": "Move messages",
+  "moveFrom": "From: {topic}",
+  "@moveFrom": {
+    "placeholders": {
+      "topic": {
+        "type": "String"
+      }
+    }
+  },
+  "moveScopeOne": "This message",
+  "moveScopeRange": "A range",
+  "moveScopeAll": "Whole topic",
+  "moveRangeStart": "From",
+  "moveRangeEnd": "To",
+  "moveRangeCount": "{count} messages",
+  "@moveRangeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "moveTargetHint": "Topic to move to",
+  "moveExistingHint": "Type a new topic, or pick one below to merge into it.",
+  "moveMergeNote": "This topic exists. The messages will be merged into it.",
+  "moveAction": "Move",
+  "moveMergeAction": "Merge",
+  "moveProgress": "Moving {count} messages…",
+  "@moveProgress": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "moveDone": "Moved to {topic}",
+  "@moveDone": {
+    "placeholders": {
+      "topic": {
+        "type": "String"
+      }
+    }
+  },
+  "topicMove": "Move or merge",
+  "messageMove": "Move to another topic",
+  "textSize": "Text size",
+  "imageCopy": "Copy image",
+  "imageSave": "Save",
+  "imageDownload": "Download",
+  "imageDownloaded": "Saved to your Downloads folder.",
+  "imageCopied": "Image copied.",
+  "imageSaved": "Saved to your photos.",
+  "imageSaveDenied": "No permission to save to your photos.",
+  "channelAddMembers": "Add members",
+  "channelAddMembersAction": "Add {count}",
+  "@channelAddMembersAction": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "channelMembersAdded": "Added {count} to the channel.",
+  "@channelMembersAdded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "channelAddMembersNone": "No one left to add: everyone is already in this channel.",
+  "channelMembers": "Members",
+  "channelMembersCount": "Members ({count})",
+  "@channelMembersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "channelMembersSubtitle": "Who is in the channel; add or remove people",
+  "channelMemberYou": "you",
+  "channelMemberAdmin": "Channel administrator",
+  "channelMemberBot": "Bot",
+  "channelRemoveMember": "Remove from channel",
+  "channelRemoveMemberConfirm": "Remove {name} from #{channel}?",
+  "@channelRemoveMemberConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "channel": {
+        "type": "String"
+      }
+    }
+  },
+  "channelRemoveMemberDetail": "They will no longer get its messages. They can be added again.",
+  "channelMemberRemoved": "Removed {name} from the channel.",
+  "@channelMemberRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatInfo": "Chat info",
+  "chatInfoPeople": "{count} people",
+  "@chatInfoPeople": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatInfoMe": "You",
+  "chatInfoBot": "Bot",
+  "imagesAll": "All pictures in this conversation",
+  "imagePrevious": "Previous picture",
+  "imageNext": "Next picture",
+  "imagesNone": "No pictures in this conversation.",
+  "scheduleSend": "Schedule message",
+  "scheduleToday": "Today at {time}",
+  "@scheduleToday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleTomorrow": "Tomorrow at {time}",
+  "@scheduleTomorrow": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleAt": "{date} at {time}",
+  "@scheduleAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleCustom": "Pick a date and time",
+  "scheduleTooSoon": "Pick a time later than now.",
+  "scheduleNeedsText": "Write the message first.",
+  "scheduledFor": "Scheduled for {when}.",
+  "@scheduledFor": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduledMessages": "Scheduled messages",
+  "scheduledMessagesNone": "No scheduled messages.",
+  "scheduledCount": "{count, plural, =1{1 scheduled message} other{{count} scheduled messages}}",
+  "@scheduledCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scheduledFailed": "Not sent",
+  "scheduledSendNow": "Send now",
+  "scheduledReschedule": "Change time",
+  "scheduledEdit": "Edit text",
+  "scheduledCancel": "Cancel schedule",
+  "scheduledCancelConfirm": "Cancel this scheduled message? It won't be sent.",
+  "scheduledOpenChat": "Open conversation",
+  "moreOptions": "More options",
+  "peopleFilter": "Show",
+  "peopleFilterClear": "Show everyone",
+  "peopleOnline": "Online {count}",
+  "@peopleOnline": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "peopleEveryone": "Everyone",
+  "peopleMembers": "Members",
+  "peopleGuests": "Guests",
+  "deactivatedChatsShow": "Show chats with deactivated accounts",
+  "deactivatedChatsHide": "Hide chats with deactivated accounts",
+  "deactivatedAccount": "Deactivated",
+  "memberSettings": "Manage members",
+  "memberSettingsSubtitle": "Roles, channels, groups, deactivation",
+  "memberSettingsOne": "Member settings",
+  "channelAdmin": "Channel settings",
+  "channelAdminSubtitle": "Create, rename, describe, archive",
+  "channelOpen": "Open channel",
+  "channelRename": "Rename",
+  "channelUnarchive": "Unarchive",
+  "channelActive": "Active",
+  "channelArchived": "Archived",
+  "channelNoArchived": "No archived channels.",
+  "groupSettings": "Manage groups",
+  "groupSettingsSubtitle": "Create groups, members, deactivation",
+  "mentionAllChannel": "Notify everyone in this channel",
+  "mentionAllDm": "Notify everyone in this conversation",
+  "mentionTopic": "Notify everyone in this topic",
+  "mentionGroup": "Group · {count}",
+  "@mentionGroup": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "commandMe": "Say it as an action",
+  "peopleAll": "All {count}",
+  "@peopleAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "peopleNoneOnline": "No one is online now.",
+  "orgColor": "Organization color",
+  "orgColorOwnSubtitle": "Shows this organization in this color, for you only",
+  "serverUrlHint": "your-org.zulipchat.com",
+  "serverUrlInvalid": "Enter an address like your-org.zulipchat.com.",
+  "orgAdd": "Add an organization"
+}

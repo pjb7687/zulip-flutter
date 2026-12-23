@@ -60,7 +60,7 @@ class WindowClassRegistrar {
  public:
   ~WindowClassRegistrar() = default;
 
-  // Returns the singleton registar instance.
+  // Returns the singleton registrar instance.
   static WindowClassRegistrar* GetInstance() {
     if (!instance_) {
       instance_ = new WindowClassRegistrar();
@@ -179,6 +179,21 @@ Win32Window::MessageHandler(HWND hwnd,
                             WPARAM const wparam,
                             LPARAM const lparam) noexcept {
   switch (message) {
+    // The window's content stays at least as wide as the app's wide layout
+    // (wideLayoutWidth in lib/ui/adaptive.dart, 720), with a little to spare
+    // for rounding, so the desktop app always shows the list beside the
+    // conversation.
+    case WM_GETMINMAXINFO: {
+      auto info = reinterpret_cast<MINMAXINFO*>(lparam);
+      double scale = FlutterDesktopGetDpiForHWND(hwnd) / 96.0;
+      RECT frame = {0, 0, Scale(728, scale), Scale(560, scale)};
+      ::AdjustWindowRectEx(&frame, static_cast<DWORD>(::GetWindowLongPtr(hwnd, GWL_STYLE)), FALSE,
+                           static_cast<DWORD>(::GetWindowLongPtr(hwnd, GWL_EXSTYLE)));
+      info->ptMinTrackSize.x = frame.right - frame.left;
+      info->ptMinTrackSize.y = frame.bottom - frame.top;
+      return 0;
+    }
+
     case WM_DESTROY:
       window_handle_ = nullptr;
       Destroy();

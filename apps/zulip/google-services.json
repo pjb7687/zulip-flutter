@@ -1,0 +1,21 @@
+{
+  "project_info": {
+    "project_number": "835904834568",
+    "project_id": "zulip-android"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:835904834568:android:6ae61ae43a7c3410",
+        "android_client_info": {
+          "package_name": "com.zulipmobile"
+        }
+      },
+      "api_key": [
+        {
+          "current_key": "AIzaSyC6kw5sqCYjxQl2Lbd_8MDmc1lu2EG0pY4"
+        }
+      ]
+    }
+  ]
+}

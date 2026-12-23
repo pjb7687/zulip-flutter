@@ -1,255 +1,76 @@
-# For docs on this file format, see:
-#   https://dart.dev/tools/pub/pubspec
-#   https://docs.flutter.dev/tools/pubspec
-#   https://github.com/flutter/flutter/blob/main/packages/flutter_tools/templates/app/pubspec.yaml.tmpl
-
 name: zulip
-description: A Zulip client for Android and iOS
+description: "A Zulip client for Android, iOS and desktop."
 publish_to: 'none'
-
-# Keep the last two numbers equal; see docs/release.md.
-version: 30.0.275+275
+version: 0.2.21+23
 
 environment:
-  # We use a recent version of Flutter from its main channel, and
-  # the corresponding recent version of the Dart SDK.
-  # Feel free to update these regularly; see README.md for instructions.
-  sdk: '>=3.15.0-181.0.dev <4.0.0'
-  flutter: '>=3.51.0-1.0.pre-383'  # 90974388827ef0a1aef2150e11f24c497eb257db
+  sdk: ^3.15.0-235.1.beta
 
-# To update dependencies, see instructions in README.md.
 dependencies:
+  cronet_http: ^1.10.3
+  crypto: ^3.0.8
+  cupertino_http: ^3.3.0
+  file_picker: ^13.6.3
+  firebase_core: ^5.3.0
+  firebase_messaging: ^17.2.0
   flutter:
     sdk: flutter
+  flutter_local_notifications: ^23.2.0
   flutter_localizations:
     sdk: flutter
-
-  # For some packages that are pinned by the Flutter SDK, we write no
-  # constraint, to avoid unnecessarily breaking when Flutter takes a
-  # new version.  (This risks getting a new version that really is
-  # incompatible; but that's true of Flutter itself on each upgrade.)
-  # We only do this for packages with a history of major-version bumps
-  # that caused more churn than real incompatibilities.
-  intl: any  # pinned by flutter_localizations; churn history:
-             # https://github.com/dart-lang/i18n/issues/458#issuecomment-1513231235
-             # https://github.com/dart-lang/i18n/issues/759#issuecomment-1864316701
-             # https://github.com/flutter/flutter/issues/117163
-
-  # Listed for its minimum version: before 2.1.1, when the user picks
-  # several files and none can be read, it returns an empty list,
-  # as if the user cancelled, instead of throwing.
-  android_file_picker: ^2.1.1
-  app_settings: ^7.0.0
-  collection: ^1.17.2
-  connectivity_plus: ^7.3.1
-  connectivity_plus_platform_interface: ^2.1.0
-  convert: ^3.1.1
-  crypto: ^3.0.3
-  csslib: ^1.0.2
-  cupertino_ui: ^1.1.1
-  device_info_plus: ^13.3.0
-  drift: ^2.23.0
-  file_picker: ^13.1.0
-  # Listed for its minimum version: earlier versions ignore the
-  # `orderedSelection: false` we pass (before 2.2.0), or have iOS bugs
-  # fixed in 2.3.1 and 2.3.2.
-  file_picker_darwin: ^2.3.2
-  firebase_core: ^5.2.0
-  firebase_messaging: ^17.1.0
-  flutter_color_models: ^1.3.3+2
-  html: ^0.15.1
-  http: ^1.0.0
-  http_parser: ^4.0.2
-  image_picker: ^1.0.0
-  image_picker_android: ^0.8.13+14
-  image_picker_platform_interface: ^2.11.1
-  json_annotation: ^4.12.0
-  material_ui: ^1.5.0
-  meta: ^1.18.3
-  mime: ^2.0.0
-  package_info_plus: ^10.2.2
-  path: ^1.8.3
-  path_provider: ^2.0.13
-  path_provider_foundation: ^2.6.0
-  share_plus: ^13.3.1
-  share_plus_platform_interface: ^7.2.0
-  sodium: ^4.0.2+1
-  sqlite3: ^3.3.1
-  unorm_dart: ^0.3.1+1
-  url_launcher: ^6.1.11
-  url_launcher_android: ">=6.1.0"
-  video_player: ^2.10.0
-  wakelock_plus: ^1.8.0
-  zulip_plugin:
-    path: ./packages/zulip_plugin
-  # Keep list sorted when adding dependencies; it helps prevent merge conflicts.
-
-dependency_overrides:
-  # TODO(#918) remove this and `flutter_color_models` when `flutter_color_models` accommodates
-  #   wide-gamut adjustments to Flutter's `Color`. A PR to `flutter_color_models` is already open:
-  #     https://github.com/james-alex/color_models/pull/10
-  color_models:
-    git:
-      url: https://github.com/gaaclarke/color_models.git
-      ref: wide-gamut
-      path: color_models
-  flutter_color_models:
-    git:
-      url: https://github.com/gaaclarke/color_models.git
-      ref: wide-gamut
-      path: flutter_color_models
-
+  flutter_secure_storage: ^11.2.0
+  flutter_web_auth_2: ^6.1.0
+  gal: ^3.0.2
+  html: ^0.15.8
+  http: ^1.7.0
+  http_parser: ^4.1.3
+  image_picker: ^1.2.4
+  intl: ^0.20.3
+  material_ui: ^1.1.0
+  mime: ^2.1.0
+  path_provider: ^2.1.7
+  pinenacl: ^0.6.0
+  timezone: ^0.11.2
+  url_launcher: ^6.3.3
 
 dev_dependencies:
-  flutter_driver:
-    sdk: flutter
   flutter_test:
     sdk: flutter
-  integration_test:
-    sdk: flutter
-
-  args: ^2.5.0
-  build_runner: ^2.3.3
-  checks: ^0.3.0
-  clock: ^1.1.1
-  drift_dev: ^2.5.2
-  fake_async: ^1.3.1
-  flutter_checks: ^0.1.2
   flutter_lints: ^6.0.0
-  ini: ^2.1.0
-  json_serializable: ^6.15.2
-  legacy_checks: ^0.1.0
-  patrol: ^4.1.1
-  pigeon: ^30.0.4
-  stack_trace: ^1.11.1
-  test: ^1.23.1
-  test_api: ^0.7.3
-  video_player_platform_interface: ^6.2.2
-  # Keep list sorted when adding dependencies; it helps prevent merge conflicts.
+  flutter_launcher_icons: ^0.14.4
+
+
+# Without its Linux plugin (WebKitGTK): third_party/desktop_webview_window/PATCH.md.
+dependency_overrides:
+  desktop_webview_window:
+    path: third_party/desktop_webview_window
 
 flutter:
-  config:
-    # TODO(#2218) re-enable
-    enable-swift-package-manager: false
-
-  generate: true
   uses-material-design: true
-
+  generate: true
   assets:
-    - assets/KaTeX/LICENSE
-    - assets/Noto_Color_Emoji/LICENSE
-    - assets/Pygments/AUTHORS.txt
-    - assets/Pygments/LICENSE.txt
-    - assets/Source_Code_Pro/LICENSE.md
-    - assets/Source_Sans_3/LICENSE.md
-
+    # The selected app's own images, copied here by tool/select_app.dart.
+    - assets/app/
+    # The notification sounds, for the macOS app (the others have their own copies).
+    - assets/sounds/
+    # Emoji names and categories, from tool/emoji_data.dart.
+    - assets/emoji.json
+    # Open source licenses for the license page, beyond those Flutter collects;
+    # see lib/licenses/extra_licenses.dart.
+    - assets/licenses/
+    - assets/fonts/Pretendard-LICENSE.txt
   fonts:
-    # KaTeX's custom fonts.
-    - family: KaTeX_AMS
+    - family: Pretendard
       fonts:
-        - asset: assets/KaTeX/KaTeX_AMS-Regular.ttf
-
-    - family: KaTeX_Caligraphic
-      fonts:
-        - asset: assets/KaTeX/KaTeX_Caligraphic-Regular.ttf
-        - asset: assets/KaTeX/KaTeX_Caligraphic-Bold.ttf
+        - asset: assets/fonts/Pretendard-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Pretendard-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Pretendard-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Pretendard-Bold.ttf
           weight: 700
-
-    - family: KaTeX_Fraktur
+    # National flags for Windows, whose emoji font has none (lib/ui/theme.dart).
+    - family: Twemoji Country Flags
       fonts:
-        - asset: assets/KaTeX/KaTeX_Fraktur-Regular.ttf
-        - asset: assets/KaTeX/KaTeX_Fraktur-Bold.ttf
-          weight: 700
-
-    - family: KaTeX_Main
-      fonts:
-        - asset: assets/KaTeX/KaTeX_Main-Regular.ttf
-        - asset: assets/KaTeX/KaTeX_Main-Bold.ttf
-          weight: 700
-        - asset: assets/KaTeX/KaTeX_Main-Italic.ttf
-          style: italic
-        - asset: assets/KaTeX/KaTeX_Main-BoldItalic.ttf
-          weight: 700
-          style: italic
-
-    - family: KaTeX_Math
-      fonts:
-        - asset: assets/KaTeX/KaTeX_Math-Italic.ttf
-          style: italic
-        - asset: assets/KaTeX/KaTeX_Math-BoldItalic.ttf
-          weight: 700
-          style: italic
-
-    - family: KaTeX_SansSerif
-      fonts:
-        - asset: assets/KaTeX/KaTeX_SansSerif-Regular.ttf
-        - asset: assets/KaTeX/KaTeX_SansSerif-Bold.ttf
-          weight: 700
-        - asset: assets/KaTeX/KaTeX_SansSerif-Italic.ttf
-          style: italic
-
-    - family: KaTeX_Script
-      fonts:
-        - asset: assets/KaTeX/KaTeX_Script-Regular.ttf
-
-    - family: KaTeX_Size1
-      fonts:
-        - asset: assets/KaTeX/KaTeX_Size1-Regular.ttf
-
-    - family: KaTeX_Size2
-      fonts:
-        - asset: assets/KaTeX/KaTeX_Size2-Regular.ttf
-
-    - family: KaTeX_Size3
-      fonts:
-        - asset: assets/KaTeX/KaTeX_Size3-Regular.ttf
-
-    - family: KaTeX_Size4
-      fonts:
-        - asset: assets/KaTeX/KaTeX_Size4-Regular.ttf
-
-    - family: KaTeX_Typewriter
-      fonts:
-        - asset: assets/KaTeX/KaTeX_Typewriter-Regular.ttf
-
-    # Google's emoji font. (Web uses these emoji for the "Google" emojiset.)
-    #
-    # This should not be used on iOS.
-    # iOS doesn't support any of the formats this font is available in,
-    # and if we use it on iOS (whether as a primary font or a fallback)
-    # we'll get blank spaces where we could have had Apple-style emojis.
-    #
-    # Also, in text that might contain non-emoji glyphs, this should
-    # always come after a non-emoji font in the chain of font-family
-    # fallbacks. Letting this font handle e.g. space characters will
-    # make text look weird.
-    # TODO don't bundle this on iOS; it wastes several MB because it's unused.
-    - family: Noto Color Emoji
-      fonts:
-        - asset: assets/Noto_Color_Emoji/Noto-COLRv1.ttf
-
-    - family: Source Code Pro
-      fonts:
-        - asset: assets/Source_Code_Pro/SourceCodeVF-Upright.otf
-        - asset: assets/Source_Code_Pro/SourceCodeVF-Italic.otf
-          style: italic
-
-    - family: Source Sans 3
-      fonts:
-        - asset: assets/Source_Sans_3/SourceSans3VF-Upright.otf
-        - asset: assets/Source_Sans_3/SourceSans3VF-Italic.otf
-          style: italic
-
-    # Zulip's custom icons.  To use or edit, see class ZulipIcons.
-    - family: Zulip Icons
-      fonts:
-        - asset: assets/icons/ZulipIcons.ttf
-
-    # If adding a font, remember to account for its license in lib/licenses.dart.
-
-patrol:
-  app_name: Zulip
-  android:
-    package_name: com.zulipmobile
-  ios:
-    bundle_id: org.zulip.Zulip
+        - asset: assets/fonts/TwemojiCountryFlags.ttf

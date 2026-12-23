@@ -1,35 +1,34 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:material_ui/material_ui.dart';
 
-import 'licenses.dart';
-import 'log.dart';
-import 'model/binding.dart';
-import 'notifications/receive.dart';
-import 'widgets/app.dart';
-import 'widgets/share.dart';
+import 'app.dart';
+import 'config/notification_sound.dart';
+import 'desktop/desktop_window.dart';
+import 'licenses/extra_licenses.dart';
+import 'notifications/desktop_notifications.dart';
+import 'notifications/notifications.dart';
 
-// This library defines the Dart entrypoint function for the
-// headless Flutter engine used in our iOS "NotificationService" app extension.
-// Importing it here causes it to be included in the build.
-// ignore: unused_import
-import 'notifications/ios_service.dart';
-
-void main() {
-  mainInit();
-  runApp(const ZulipApp());
-}
-
-/// Everything [main] does short of [runApp].
-///
-/// This is useful for setup in Patrol-based integration tests.
-void mainInit() {
-  assert(() {
-    debugLogEnabled = true;
-    return true;
-  }());
-  LicenseRegistry.addLicense(additionalLicenses);
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  LiveZulipBinding.ensureInitialized();
-  NotificationService.instance.start();
-  ShareService.start();
+  if (kReleaseMode) {
+    // A widget that fails to build takes no room, where Flutter's own gray
+    // box would be as tall as a screen and hide a list's other items.
+    ErrorWidget.builder = (details) => const SizedBox.shrink();
+    // And the error goes to the device log in full (adb logcat).
+    FlutterError.onError = (details) {
+      FlutterError.presentError(details);
+      debugPrint('${details.exception}\n${details.stack}');
+    };
+  }
+  registerExtraLicenses();
+  await initializeDateFormatting();
+  await Notifications.init();
+  await AppNotificationSound.instance.load();
+  await DesktopNotifications.init();
+  await DesktopWindow.instance.load();
+  // Draw behind the status and navigation bars; the theme makes them transparent.
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  runApp(const ZulipApp());
 }

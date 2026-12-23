@@ -1,0 +1,11 @@
+{
+  "id": "com.zulipmobile",
+  "launcherName": "Zulip",
+  "names": {
+    "ko": "Zulip",
+    "en": "Zulip"
+  },
+  "server": "",
+  "generic": true,
+  "color": "#6492FE"
+}

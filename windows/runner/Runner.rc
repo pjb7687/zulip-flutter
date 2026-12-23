@@ -2,6 +2,7 @@
 //
 #pragma code_page(65001)
 #include "resource.h"
+#include "app_name.h"
 
 #define APSTUDIO_READONLY_SYMBOLS
 /////////////////////////////////////////////////////////////////////////////
@@ -54,6 +55,27 @@ END
 // remains consistent on all systems.
 IDI_APP_ICON            ICON                    "resources\\app_icon.ico"
 
+ZULIP_BELL             WAVE                    "resources\\zulip_bell.wav"
+ZULIP_SOFT_BELL        WAVE                    "resources\\zulip_soft_bell.wav"
+ZULIP_LOW_BELL         WAVE                    "resources\\zulip_low_bell.wav"
+ZULIP_CHIME            WAVE                    "resources\\zulip_chime.wav"
+ZULIP_PIANO            WAVE                    "resources\\zulip_piano.wav"
+ZULIP_KALIMBA          WAVE                    "resources\\zulip_kalimba.wav"
+ZULIP_MARIMBA          WAVE                    "resources\\zulip_marimba.wav"
+ZULIP_VIBRAPHONE       WAVE                    "resources\\zulip_vibraphone.wav"
+ZULIP_HARP             WAVE                    "resources\\zulip_harp.wav"
+ZULIP_GUITAR           WAVE                    "resources\\zulip_guitar.wav"
+ZULIP_FLUTE            WAVE                    "resources\\zulip_flute.wav"
+ZULIP_CHORD            WAVE                    "resources\\zulip_chord.wav"
+ZULIP_BOWL             WAVE                    "resources\\zulip_bowl.wav"
+ZULIP_STEEL_DRUM       WAVE                    "resources\\zulip_steel_drum.wav"
+ZULIP_WOODBLOCK        WAVE                    "resources\\zulip_woodblock.wav"
+ZULIP_KNOCK            WAVE                    "resources\\zulip_knock.wav"
+ZULIP_DROP             WAVE                    "resources\\zulip_drop.wav"
+ZULIP_POP              WAVE                    "resources\\zulip_pop.wav"
+ZULIP_TAP              WAVE                    "resources\\zulip_tap.wav"
+ZULIP_BRIGHT           WAVE                    "resources\\zulip_bright.wav"
+
 
 /////////////////////////////////////////////////////////////////////////////
 //
@@ -90,12 +112,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "Kandra Labs, Inc." "\0"
-            VALUE "FileDescription", "zulip" "\0"
+            VALUE "FileDescription", APP_NAME "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "zulip" "\0"
-            VALUE "LegalCopyright", "Copyright © 2022 Kandra Labs, Inc., and contributors. Licensed under the Apache License, Version 2.0." "\0"
-            VALUE "OriginalFilename", "zulip.exe" "\0"
-            VALUE "ProductName", "Zulip" "\0"
+            VALUE "InternalName", APP_ID "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Kandra Labs, Inc. and contributors" "\0"
+            VALUE "OriginalFilename", APP_EXE "\0"
+            VALUE "ProductName", APP_NAME "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

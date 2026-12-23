@@ -3,52 +3,46 @@ import UIKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
-  private let notificationTapEventListener = NotificationTapEventListener()
-
   override func application(
     _ application: UIApplication,
-    didFinishLaunchingWithOptions launchOptions: [UIApplication
-      .LaunchOptionsKey: Any]?
+    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    UNUserNotificationCenter.current().delegate = self
-
-    return super.application(
-      application,
-      didFinishLaunchingWithOptions: launchOptions
-    )
+    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
-
-    let binaryMessenger = engineBridge.applicationRegistrar.messenger()
-
-    IosNativeHostApiSetup.setUp(
-      binaryMessenger: binaryMessenger, api: IosNativeHostApiImpl())
-
-    NotificationTapEventsStreamHandler.register(
-      with: binaryMessenger,
-      streamHandler: notificationTapEventListener
-    )
-  }
-
-  override func userNotificationCenter(
-    _ center: UNUserNotificationCenter, willPresent notification: UNNotification
-  ) async -> UNNotificationPresentationOptions {
-    // When the app is in the foreground, apply the notification's badge value
-    // to the app icon, display it as a banner over the app, and show it in
-    // the Notification Center list.
-    // See docs: https://developer.apple.com/documentation/usernotifications/unnotificationpresentationoptions
-    return [.badge, .banner, .list]
-  }
-
-  override func userNotificationCenter(
-    _ center: UNUserNotificationCenter,
-    didReceive response: UNNotificationResponse,
-  ) async {
-    if response.actionIdentifier == UNNotificationDefaultActionIdentifier {
-      let userInfo = response.notification.request.content.userInfo
-      notificationTapEventListener.onNotificationTapEvent(payload: userInfo)
+    // Puts an image from the image viewer on the pasteboard as an image.
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "ZulipClipboard") {
+      let channel = FlutterMethodChannel(name: "zulip/clipboard", binaryMessenger: registrar.messenger())
+      // The composer offers to paste an image only while the pasteboard holds one.
+      NotificationCenter.default.addObserver(
+        forName: UIPasteboard.changedNotification, object: nil, queue: .main
+      ) { _ in channel.invokeMethod("clipChanged", arguments: nil) }
+      channel.setMethodCallHandler { call, result in
+        switch call.method {
+        case "copyImage":
+          guard let args = call.arguments as? [String: Any],
+            let data = (args["bytes"] as? FlutterStandardTypedData)?.data,
+            let image = UIImage(data: data)
+          else {
+            result(FlutterError(code: "copy_failed", message: nil, details: nil))
+            return
+          }
+          UIPasteboard.general.image = image
+          result(nil)
+        case "hasFile":
+          result(UIPasteboard.general.hasImages)
+        case "readFile":
+          guard let data = UIPasteboard.general.image?.pngData() else {
+            result(nil)
+            return
+          }
+          result(["bytes": FlutterStandardTypedData(bytes: data), "mime": "image/png", "name": ""])
+        default:
+          result(FlutterMethodNotImplemented)
+        }
+      }
     }
   }
 }

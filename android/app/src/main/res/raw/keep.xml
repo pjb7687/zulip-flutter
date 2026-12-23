@@ -1,16 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- This file is necessary for notifications to work in release builds.
-
-     The issue is that the Pigeon bindings for notifications API has us
-     identify which icon we want to use via a string name, in Dart code,
-     and that's invisible to the resource shrinker:
-       https://developer.android.com/build/shrink-code#keep-resources
-     If the icon isn't named in this file, it gets removed in release builds
-     (more precisely, replaced with a 0-byte file, which is invalid for its
-     image format).  The system then discards notifications that try to use
-     the invalid icon file:
-       https://github.com/zulip/zulip-flutter/issues/528
-     -->
+<!-- Resources only Dart names (flutter_local_notifications looks them up by
+     name), which release builds' resource shrinking would otherwise drop. -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@drawable/zulip_notification,@raw/chime2,@raw/chime3,@raw/chime4"
-    />
+    tools:keep="@drawable/ic_notification,@raw/zulip_bell,@raw/zulip_soft_bell,@raw/zulip_low_bell,@raw/zulip_chime,@raw/zulip_piano,@raw/zulip_kalimba,@raw/zulip_marimba,@raw/zulip_vibraphone,@raw/zulip_harp,@raw/zulip_guitar,@raw/zulip_flute,@raw/zulip_chord,@raw/zulip_bowl,@raw/zulip_steel_drum,@raw/zulip_woodblock,@raw/zulip_knock,@raw/zulip_drop,@raw/zulip_pop,@raw/zulip_tap,@raw/zulip_bright" />
