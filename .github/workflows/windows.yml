@@ -1,0 +1,114 @@
+# The Windows app, built on GitHub's Windows runner (Visual Studio 2022 with
+# C++ and ATL; Flutter builds Windows apps only on Windows). Run it from the
+# Actions tab, or push a tag v*; the app comes out as the artifact
+# zulip-windows-<version>: the Release folder, Zulip.exe with the files
+# beside it; and zulip-msi-<version>: its installer.
+name: Windows app
+
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: The app to build (apps/<key>)
+        default: zulip
+  push:
+    tags: ['v*']
+
+env:
+  # The Flutter the app is tested with (flutter --version).
+  FLUTTER_REVISION: 4c0747575830a9ba9c3355977ccb53fabe6a6657
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Flutter SDK (cached by revision)
+        id: flutter-cache
+        uses: actions/cache@v4
+        with:
+          path: C:\flutter
+          key: flutter-windows-${{ env.FLUTTER_REVISION }}
+
+      - name: Get Flutter
+        if: steps.flutter-cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          git clone -q https://github.com/flutter/flutter.git C:\flutter
+          git -C C:\flutter checkout -q $env:FLUTTER_REVISION
+
+      - name: Set up Flutter
+        shell: pwsh
+        run: |
+          "C:\flutter\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
+          C:\flutter\bin\flutter.bat config --no-analytics --enable-windows-desktop
+          C:\flutter\bin\flutter.bat precache --windows
+          C:\flutter\bin\flutter.bat --version
+
+      - name: Select the app
+        shell: pwsh
+        run: |
+          flutter pub get
+          dart run tool/select_app.dart ${{ inputs.app || 'zulip' }}
+
+      - name: Build
+        shell: pwsh
+        run: flutter build windows --release
+
+      # Microsoft's C++ runtime beside the app, so it runs on a PC without
+      # the Visual C++ Redistributable (app-local deployment).
+      - name: C++ runtime
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory | Sort-Object FullName | Select-Object -Last 1
+          Write-Output "C++ runtime from $crt"
+          Copy-Item "$crt\msvcp140.dll", "$crt\vcruntime140.dll", "$crt\vcruntime140_1.dll" build/windows/x64/runner/Release/
+          # Link-time leftovers (import libraries, firebase_core's static
+          # library), not needed to run.
+          Remove-Item build/windows/x64/runner/Release/*.lib, build/windows/x64/runner/Release/*.exp -ErrorAction SilentlyContinue
+
+      - name: Version
+        id: version
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path pubspec.yaml -Pattern '^version: (\S+)').Matches[0].Groups[1].Value
+          "version=$($v -replace '\+.*','')" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zulip-windows-${{ steps.version.outputs.version }}
+          path: build/windows/x64/runner/Release/
+          retention-days: 30
+
+      # The installer (windows/packaging/zulip.wxs). The upgrade code comes
+      # from the app's ID, the same for every version, so each installs over
+      # the last.
+      - name: Installer
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          $header = Get-Content windows/runner/app_name.h -Raw
+          $name = [regex]::Match($header, '#define APP_NAME "([^"]+)"').Groups[1].Value
+          $id = [regex]::Match($header, '#define APP_ID "([^"]+)"').Groups[1].Value
+          $exe = [regex]::Match($header, '#define APP_EXE "([^"]+)"').Groups[1].Value
+          $md5 = [System.Security.Cryptography.MD5]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes("zulip-msi:$id"))
+          $upgrade = ([guid]::new($md5)).ToString().ToUpper()
+          New-Item -ItemType Directory -Force build/windows/installer | Out-Null
+          wix build windows/packaging/zulip.wxs -arch x64 `
+            -d Name="$name" -d Id="$id" -d Exe="$exe" -d Version="${{ steps.version.outputs.version }}" `
+            -d UpgradeCode="$upgrade" -d Source="$PWD\build\windows\x64\runner\Release" `
+            -d Icon="$PWD\windows\runner\resources\app_icon.ico" `
+            -o "build/windows/installer/zulip-${{ steps.version.outputs.version }}.msi"
+          # Paths in the .wxs are its own folder's: an installer without the
+          # app's files would be a few KB.
+          $msi = Get-Item "build/windows/installer/zulip-${{ steps.version.outputs.version }}.msi"
+          if ($msi.Length -lt 5MB) { throw "the installer has no app in it ($($msi.Length) bytes)" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zulip-msi-${{ steps.version.outputs.version }}
+          path: build/windows/installer/*.msi
+          retention-days: 30

@@ -59,6 +59,14 @@ flutter build apk                     # or ipa, macos, windows, linux
 On Linux, `tool/linux_install.sh` then installs the release build for the
 current user, with the `.desktop` file that makes it the `zulip://` handler.
 
+Windows apps build only on Windows. `.github/workflows/windows.yml` builds
+one on GitHub's Windows runner: run it from the Actions tab
+(`gh workflow run windows.yml`), or push a tag `v*`. It uploads two
+artifacts: `zulip-windows-<version>`, the Release folder (`Zulip.exe`, the
+files beside it and Microsoft's C++ runtime), and `zulip-msi-<version>`, an
+installer (`windows/packaging/zulip.wxs`, WiX 5) that installs for the user
+in `%LocalAppData%\Programs` without an administrator.
+
 `apps/zulip/app.json` describes the app:
 
 ```json

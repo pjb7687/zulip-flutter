@@ -1,0 +1,54 @@
+<!--
+  The Windows app's installer (WiX 5): the app's folder (Zulip.exe and the
+  rest, as flutter build windows leaves it) for the user who installs it, in
+  %LocalAppData%\Programs, so no administrator is needed; shortcuts in the
+  Start menu and on the desktop. After installing, the app starts.
+  Built by .github/workflows/windows.yml with
+  wix build -d Name=... -d Id=... -d Exe=... -d Version=... -d UpgradeCode=... -d Source=... -d Icon=...
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="$(var.Name)" Manufacturer="Zulip" Version="$(var.Version)"
+           UpgradeCode="$(var.UpgradeCode)" Scope="perUser" Compressed="yes" Language="1033">
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="AppIcon" SourceFile="$(var.Icon)" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPURLINFOABOUT" Value="https://zulip.com/" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPNOREPAIR" Value="1" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="UserPrograms" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="$(var.Name)" />
+      </Directory>
+    </StandardDirectory>
+
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.Source)\**" />
+    </ComponentGroup>
+
+    <Component Id="Shortcuts" Directory="INSTALLFOLDER" Guid="*">
+      <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="$(var.Name)"
+                Target="[INSTALLFOLDER]$(var.Exe)" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon" />
+      <Shortcut Id="DesktopShortcut" Directory="DesktopFolder" Name="$(var.Name)"
+                Target="[INSTALLFOLDER]$(var.Exe)" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon" />
+      <RegistryValue Root="HKCU" Key="Software\Zulip\$(var.Id)" Name="installer" Type="string"
+                     Value="msi" KeyPath="yes" />
+      <RemoveFolder Id="RemoveInstallFolder" Directory="INSTALLFOLDER" On="uninstall" />
+    </Component>
+
+    <Feature Id="Main">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="Shortcuts" />
+    </Feature>
+
+    <!-- The app, once installed or updated (not when removed). -->
+    <CustomAction Id="StartApp" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]$(var.Exe)&quot;"
+                  Execute="immediate" Return="asyncNoWait" Impersonate="yes" />
+    <InstallExecuteSequence>
+      <Custom Action="StartApp" After="InstallFinalize" Condition="NOT REMOVE" />
+    </InstallExecuteSequence>
+  </Package>
+</Wix>
