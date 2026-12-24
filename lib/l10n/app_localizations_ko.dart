@@ -143,6 +143,24 @@ class AppLocalizationsKo extends AppLocalizations {
   String get noSearchResults => '검색 결과가 없습니다.';
 
   @override
+  String get searchMessages => '메시지 검색';
+
+  @override
+  String searchIn(String name) {
+    return '$name에서 검색';
+  }
+
+  @override
+  String get searchMessagesPrompt => '찾을 단어를 입력하십시오.';
+
+  @override
+  String get searchMessagesDetail =>
+      '그 단어가 들어간 메시지를 모두 찾습니다. 최근 메시지가 아래에 나옵니다.';
+
+  @override
+  String get searchClear => '지우기';
+
+  @override
   String get sendMessage => '1:1 채팅';
 
   @override

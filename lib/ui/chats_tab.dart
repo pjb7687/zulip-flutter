@@ -6,6 +6,7 @@ import 'adaptive.dart';
 import 'chat.dart';
 import 'common.dart';
 import 'new_chat_page.dart';
+import 'search_page.dart';
 import 'theme.dart';
 
 /// DM conversations, newest first.
@@ -27,6 +28,7 @@ class ChatsTab extends StatelessWidget {
         ];
         return Scaffold(
         appBar: TabAppBar(title: context.l10n.tabChats, actions: [
+          const SearchButton(),
           IconButton(
             tooltip: context.l10n.moreOptions,
             icon: const Icon(Icons.more_horiz_rounded),

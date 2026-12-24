@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../api/models.dart';
@@ -16,6 +18,7 @@ import 'friends_tab.dart';
 import 'more_tab.dart';
 import '../config/app_config.g.dart';
 import 'org_chooser.dart' show showOrgMenu, showOrgSheet;
+import 'search_page.dart';
 import 'theme.dart';
 
 /// The four tabs: friends, chats, channels, more.  In an app for any
@@ -133,7 +136,22 @@ class _HomePageState extends State<HomePage> {
       MoreTab(key: _tabKeys[3]),
     ];
     final select = _select;
-    if (isWideLayout(context)) return _wide(context, tabs, items, select);
+    return _shortcuts(isWideLayout(context) ? _wide(context, tabs, items, select) : _narrow(tabs, items, select));
+  }
+
+  /// On a computer, Ctrl+F (⌘F on a Mac) searches messages.
+  Widget _shortcuts(Widget child) {
+    if (!isDesktop) return child;
+    final mac = defaultTargetPlatform == TargetPlatform.macOS;
+    return CallbackShortcuts(
+      bindings: {
+        SingleActivator(LogicalKeyboardKey.keyF, control: !mac, meta: mac): () => openMessageSearch(context),
+      },
+      child: child,
+    );
+  }
+
+  Widget _narrow(List<Widget> tabs, List<_TabItem> items, ValueChanged<int> select) {
     return Scaffold(
       body: Stack(children: [
         IndexedStack(index: _index, children: tabs),

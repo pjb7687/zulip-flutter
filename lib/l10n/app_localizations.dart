@@ -335,6 +335,36 @@ abstract class AppLocalizations {
   /// **'No results.'**
   String get noSearchResults;
 
+  /// No description provided for @searchMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Search messages'**
+  String get searchMessages;
+
+  /// No description provided for @searchIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Search in {name}'**
+  String searchIn(String name);
+
+  /// No description provided for @searchMessagesPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the words to find.'**
+  String get searchMessagesPrompt;
+
+  /// No description provided for @searchMessagesDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Every message with them is found, newest at the bottom.'**
+  String get searchMessagesDetail;
+
+  /// No description provided for @searchClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get searchClear;
+
   /// No description provided for @sendMessage.
   ///
   /// In en, this message translates to:

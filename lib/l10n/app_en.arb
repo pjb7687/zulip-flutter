@@ -88,6 +88,18 @@
   "noChatsDetail": "Start one from the People tab.",
   "noMessagesDetail": "Send the first message.",
   "noSearchResults": "No results.",
+  "searchMessages": "Search messages",
+  "searchIn": "Search in {name}",
+  "@searchIn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "searchMessagesPrompt": "Type the words to find.",
+  "searchMessagesDetail": "Every message with them is found, newest at the bottom.",
+  "searchClear": "Clear",
   "sendMessage": "Message",
   "send": "Send",
   "generalChat": "general chat",

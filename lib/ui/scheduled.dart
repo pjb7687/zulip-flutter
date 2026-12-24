@@ -257,7 +257,7 @@ class _ScheduledItem extends StatelessWidget {
   }
 
   Future<void> _sendNow(BuildContext context, ZulipStore store) => _run(context, () async {
-        await store.api.sendMessage(message.narrow, message.content);
+        await store.sendMessage(message.narrow, message.content);
         await store.api.deleteScheduledMessage(message.id);
       });
 

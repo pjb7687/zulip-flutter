@@ -9,7 +9,19 @@ import 'store.dart';
 /// The messages of one [Narrow], oldest first, kept up to date.
 class MessageListModel extends ChangeNotifier {
   // ignore: prefer_initializing_formals (the field is private; the parameter is not)
-  MessageListModel(this.store, this.narrow, {bool active = true}) : _active = active {
+  MessageListModel(this.store, this.narrow, {bool active = true, int? focus}) : _active = active {
+    // What to show first, before anything is marked read: the message asked
+    // for (a search result), or the first the server counts unread.
+    if (focus != null) {
+      target = focus;
+      highlight = {focus};
+    } else if (!(narrow is FilterNarrow && (narrow as FilterNarrow).isSearch)) {
+      final unread = store.unreadIdsIn(narrow);
+      if (unread.isNotEmpty) {
+        target = unread.reduce((a, b) => a < b ? a : b);
+        highlight = unread;
+      }
+    }
     _subscription = store.changes.listen(_onChange);
     _generation = store.generation;
     store.addListener(_onStoreChanged);
@@ -29,6 +41,16 @@ class MessageListModel extends ChangeNotifier {
   bool fetchingOlder = false;
   bool haveOldest = false;
   Object? error;
+
+  /// The message to bring into view once loaded, and those to light up
+  /// there; [target] is null once the view has gone to it.
+  int? target;
+  Set<int> highlight = const {};
+
+  /// How far back the first load goes to reach [target]: pages of
+  /// [_targetPage], at most [_targetPages] of them.
+  static const _targetPage = 1000;
+  static const _targetPages = 5;
 
   late final StreamSubscription<MessageChange> _subscription;
   late int _generation;
@@ -55,6 +77,8 @@ class MessageListModel extends ChangeNotifier {
         ..clear()
         ..addAll(result.messages);
       haveOldest = result.foundOldest;
+      await _reachTarget();
+      if (_disposed) return;
     } on Object catch (e) {
       if (_disposed) return;
       error = e;
@@ -62,6 +86,28 @@ class MessageListModel extends ChangeNotifier {
     loading = false;
     notifyListeners();
     _markRead();
+  }
+
+  /// Loads older messages until [target] is among them, as far as
+  /// [_targetPages] pages back.  Not reached (deleted, or further back):
+  /// the oldest message to light up that is loaded, or none.
+  Future<void> _reachTarget() async {
+    final wanted = target;
+    if (wanted == null) return;
+    for (var page = 0;
+        page < _targetPages && messages.isNotEmpty && messages.first.id > wanted && !haveOldest;
+        page++) {
+      final oldest = messages.first.id;
+      final result =
+          await store.api.getMessages(narrow: narrow.toApi(), anchor: '$oldest', numBefore: _targetPage);
+      if (_disposed) return;
+      messages.insertAll(0, result.messages.where((m) => m.id < oldest));
+      haveOldest = result.foundOldest;
+    }
+    if (!messages.any((m) => m.id == wanted)) {
+      final loaded = [for (final m in messages) if (highlight.contains(m.id)) m.id];
+      target = loaded.isEmpty ? null : loaded.first;
+    }
   }
 
   Future<void> fetchOlder() async {
@@ -150,11 +196,15 @@ class MessageListModel extends ChangeNotifier {
   /// Read only while the person can see it: with the app in the background
   /// (the phone locked on this conversation, say) a message that arrives is
   /// left unread, so its notification stays instead of going away at once.
+  /// Opened, the whole conversation is read, not only the newest messages
+  /// loaded here.  Search results mark nothing read: they are found
+  /// messages, not a conversation being read.
   void _markRead() {
     if (!_active || loading || readHeld || _disposed) return;
+    if (narrow case FilterNarrow(isSearch: true)) return;
     final state = WidgetsBinding.instance.lifecycleState;
     if (state != null && state != AppLifecycleState.resumed) return;
-    store.markRead(messages);
+    store.markRead(messages, narrow: narrow);
   }
 
   @override

@@ -144,6 +144,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noSearchResults => 'No results.';
 
   @override
+  String get searchMessages => 'Search messages';
+
+  @override
+  String searchIn(String name) {
+    return 'Search in $name';
+  }
+
+  @override
+  String get searchMessagesPrompt => 'Type the words to find.';
+
+  @override
+  String get searchMessagesDetail =>
+      'Every message with them is found, newest at the bottom.';
+
+  @override
+  String get searchClear => 'Clear';
+
+  @override
   String get sendMessage => 'Message';
 
   @override

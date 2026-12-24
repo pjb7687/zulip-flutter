@@ -26,6 +26,8 @@ import 'package:zulip/ui/friends_tab.dart';
 import 'package:zulip/ui/org_chooser.dart' show parseServerUrl;
 import 'package:zulip/auth/account.dart';
 import 'package:zulip/ui/poll.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 User _user(int id, String name) => User(
       userId: id,
@@ -539,5 +541,40 @@ void main() {
     expect(fullImageSrc(img, '/user_uploads/2/ab/x/IMG.heic'), '/user_uploads/thumbnail/2/ab/x/IMG.heic/4032x3024.webp');
     final plain = html_parser.parseFragment('<img src="/t/840x560.webp">').querySelector('img')!;
     expect(fullImageSrc(plain, '/o.jpg'), '/o.jpg');
+  });
+
+  group('network', () {
+    test('a request the network drops is asked again; a message sent is not', () async {
+      var gets = 0;
+      var posts = 0;
+      final api = ZulipApi(
+        realmUrl: Uri.parse('https://example.com'),
+        client: MockClient((request) async {
+          if (request.method == 'GET') {
+            if (++gets == 1) throw http.ClientException('net::ERR_NETWORK_CHANGED', request.url);
+          } else {
+            posts++;
+            throw http.ClientException('net::ERR_NETWORK_CHANGED', request.url);
+          }
+          return http.Response('{"result":"success","msg":""}', 200);
+        }),
+      );
+      await api.get('users/me');
+      expect(gets, 2);
+      await expectLater(api.sendMessage(DmNarrow([2]), 'hi'), throwsA(isA<http.ClientException>()));
+      expect(posts, 1);
+      expect(ZulipApi.isDropped(ZulipApiException(400, 'BAD_REQUEST', '')), isFalse);
+    });
+  });
+
+  test('a search looks in its conversation, or everywhere', () {
+    expect(const FilterNarrow.search('회의').toApi(), [
+      {'operator': 'search', 'operand': '회의'},
+    ]);
+    expect(FilterNarrow.search('회의', within: DmNarrow([7])).toApi(), [
+      {'operator': 'dm', 'operand': [7]},
+      {'operator': 'search', 'operand': '회의'},
+    ]);
+    expect(FilterNarrow.search('a', within: const ChannelNarrow(3)), FilterNarrow.search('a', within: const ChannelNarrow(3)));
   });
 }

@@ -111,6 +111,15 @@ List<SheetAction> _messageActions(BuildContext context, Message message, {String
         ),
     ],
     [
+      // Among messages from anywhere: to the message in its conversation.
+      if (model?.narrow is FilterNarrow)
+        SheetAction(
+          icon: Icons.forum_outlined,
+          label: context.t('대화에서 보기', 'Show in conversation'),
+          onTap: () => _openAt(context, store, message),
+        ),
+    ],
+    [
       SheetAction(
         icon: Icons.format_quote_rounded,
         label: context.t('인용하기', 'Quote message'),
@@ -607,8 +616,27 @@ class _Collapsed extends StatelessWidget {
   }
 }
 
+/// Opens [message]'s conversation at it, lit up.
+Future<void> _openAt(BuildContext context, ZulipStore store, Message message) {
+  final streamId = message.streamId;
+  if (streamId == null) {
+    final dm = DmNarrow.ofMessage(message, store.selfUserId);
+    return openPage(
+      context,
+      ChatPage(narrow: dm, title: dmTitle(context, store, dm), focus: message.id),
+      pane: DetailPane.chats,
+    );
+  }
+  return openPage(
+    context,
+    ChannelPage(streamId: streamId, topic: message.topic, focus: message.id),
+    pane: DetailPane.channels,
+  );
+}
+
 /// Where a conversation starts among messages from anywhere (someone's,
-/// the starred): "#채널 › 주제" or the people; a tap opens it.
+/// the starred, a search's): "#채널 › 주제" or the people; a tap opens it
+/// at that message.
 class _ConversationHeader extends StatelessWidget {
   const _ConversationHeader({required this.message});
 
@@ -632,17 +660,7 @@ class _ConversationHeader extends StatelessWidget {
             flex: 3,
             child: InkWell(
               borderRadius: BorderRadius.circular(8),
-              onTap: () => dm != null
-                  ? openPage(
-                      context,
-                      ChatPage(narrow: dm, title: label),
-                      pane: DetailPane.chats,
-                    )
-                  : openPage(
-                      context,
-                      ChannelPage(streamId: streamId!, topic: message.topic),
-                      pane: DetailPane.channels,
-                    ),
+              onTap: () => _openAt(context, store, message),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                 child: Row(

@@ -585,6 +585,10 @@ class _Renderer {
             ),
           ];
         }
+        if (classes.contains('highlight')) {
+          // A word a search found.
+          return [styled(style.copyWith(backgroundColor: const Color(0xFFFFE27A), color: const Color(0xFF1B1B1B)))];
+        }
         if (classes.contains('katex')) {
           return [
             TextSpan(

@@ -14,6 +14,7 @@ import 'common.dart';
 import 'content.dart';
 import 'move_topic.dart';
 import 'new_chat_page.dart';
+import 'search_page.dart';
 import 'theme.dart';
 
 /// The channels we are subscribed to: pinned first, muted last, then by name;
@@ -71,6 +72,7 @@ class ChannelsTab extends StatelessWidget {
     final hidden = all.length - subs.length;
     return Scaffold(
       appBar: TabAppBar(title: context.l10n.tabChannels, actions: [
+        const SearchButton(),
         IconButton(
           tooltip: context.l10n.channelFilter,
           icon: const Icon(Icons.more_horiz_rounded),
@@ -186,9 +188,12 @@ class ChannelIcon extends StatelessWidget {
 /// A channel's messages, all topics together as in Zulip, with the
 /// channel's topics as filters above them.
 class ChannelPage extends StatefulWidget {
-  const ChannelPage({super.key, required this.streamId, this.topic});
+  const ChannelPage({super.key, required this.streamId, this.topic, this.focus});
 
   final int streamId;
+
+  /// A message to open at, lit up (in [topic]); see [ChatView.focus].
+  final int? focus;
 
   /// The topic to show alone at first; null for all of them.
   final String? topic;
@@ -375,6 +380,15 @@ class _ChannelPageState extends State<ChannelPage> {
         ]),
         actions: [
           IconButton(
+            tooltip: context.l10n.searchIn('#${sub.name}'),
+            icon: const Icon(Icons.search_rounded),
+            onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                    builder: (_) => MessageSearchPage(
+                        within: ChannelNarrow(sub.streamId), withinName: '#${sub.name}'))),
+          ),
+          IconButton(
             tooltip: context.l10n.channelAddMembers,
             icon: const Icon(Icons.person_add_alt_rounded),
             onPressed: () => Navigator.push(context, NewChatPage.addToChannel(sub.streamId, sub.name)),
@@ -426,6 +440,8 @@ class _ChannelPageState extends State<ChannelPage> {
       body: ChatView(
         key: ValueKey(narrow),
         narrow: narrow,
+        // The message asked for, in the topic first shown.
+        focus: filter == widget.topic ? widget.focus : null,
         onTopicTap: (topic) => setState(() => _filter = topic),
         onTopicLongPress: _topicActions,
         defaultTopic: _topics.isEmpty ? '' : _topics.first.name,

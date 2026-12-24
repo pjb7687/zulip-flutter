@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
+import 'package:cronet_http/cronet_http.dart' show NetworkException;
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 import 'package:mime/mime.dart';
@@ -71,21 +73,49 @@ class ZulipApi {
     );
   }
 
+  /// Whether the network dropped a request on its way, so that asking again
+  /// at once may work: Android's ERR_NETWORK_CHANGED when a phone moves
+  /// between Wi-Fi and mobile data, or a connection that broke.
+  static bool isDropped(Object e) => switch (e) {
+        NetworkException(:final immediatelyRetryable) => immediatelyRetryable,
+        http.ClientException() || SocketException() || HttpException() => true,
+        _ => false,
+      };
+
+  /// Sends a request, again (twice at most, a moment apart) if the network
+  /// drops it and it is one that may be repeated.
+  Future<Map<String, dynamic>> _request(
+      Future<http.Response> Function() send, Duration timeout, {required bool retry}) async {
+    for (var attempt = 0;; attempt++) {
+      try {
+        return await _handle(send(), timeout);
+      } on Object catch (e) {
+        if (!retry || attempt == 2 || !isDropped(e)) rethrow;
+        await Future<void>.delayed(Duration(milliseconds: attempt == 0 ? 300 : 1500));
+      }
+    }
+  }
+
   Future<Map<String, dynamic>> get(String route,
           [Map<String, Object?>? params, Duration timeout = const Duration(seconds: 30)]) =>
-      _handle(_client.get(_url(route, params), headers: _headers), timeout);
+      _request(() => _client.get(_url(route, params), headers: _headers), timeout, retry: true);
 
+  /// [retry]: the request does the same however often it is made (marking
+  /// messages read, say), so it is sent again if the network drops it.
   Future<Map<String, dynamic>> post(String route, Map<String, Object?> params,
-          {Duration timeout = const Duration(seconds: 30)}) =>
-      _handle(_client.post(_url(route), headers: _headers, body: _encode(params)), timeout);
+          {Duration timeout = const Duration(seconds: 30), bool retry = false}) =>
+      _request(() => _client.post(_url(route), headers: _headers, body: _encode(params)), timeout,
+          retry: retry);
 
-  Future<Map<String, dynamic>> patch(String route, Map<String, Object?> params) => _handle(
-      _client.patch(_url(route), headers: _headers, body: _encode(params)),
-      const Duration(seconds: 30));
+  Future<Map<String, dynamic>> patch(String route, Map<String, Object?> params) => _request(
+      () => _client.patch(_url(route), headers: _headers, body: _encode(params)),
+      const Duration(seconds: 30),
+      retry: false);
 
-  Future<Map<String, dynamic>> delete(String route, Map<String, Object?> params) => _handle(
-      _client.delete(_url(route), headers: _headers, body: _encode(params)),
-      const Duration(seconds: 30));
+  Future<Map<String, dynamic>> delete(String route, Map<String, Object?> params) => _request(
+      () => _client.delete(_url(route), headers: _headers, body: _encode(params)),
+      const Duration(seconds: 30),
+      retry: false);
 
   /// Ends the event poll in flight, if any, with an error.
   void abortPoll() {
@@ -209,7 +239,7 @@ class ZulipApi {
           // Deactivated user groups too, for the groups page.
           'include_deactivated_groups': true,
         },
-      }, timeout: const Duration(seconds: 60));
+      }, timeout: const Duration(seconds: 60), retry: true);
 
   /// Long-polls for events.  The server answers within about a minute,
   /// with a heartbeat event if nothing else happened; with [dontBlock]
@@ -244,6 +274,7 @@ class ZulipApi {
     int numBefore = 50,
     int numAfter = 0,
     bool includeAnchor = false,
+    bool markdown = true,
   }) async {
     final json = await get('messages', {
       'narrow': narrow,
@@ -251,7 +282,7 @@ class ZulipApi {
       'include_anchor': anchor == 'newest' || includeAnchor ? null : false,
       'num_before': '$numBefore',
       'num_after': '$numAfter',
-      'apply_markdown': true,
+      'apply_markdown': markdown,
       'client_gravatar': false,
     });
     return (
@@ -393,11 +424,11 @@ class ZulipApi {
       });
 
   Future<void> markRead(List<int> messageIds) =>
-      post('messages/flags', {'messages': messageIds, 'op': 'add', 'flag': 'read'});
+      post('messages/flags', {'messages': messageIds, 'op': 'add', 'flag': 'read'}, retry: true);
 
   /// Sets or clears a personal flag on messages: `starred`, `collapsed`, ...
   Future<void> setFlag(List<int> messageIds, String flag, {required bool on}) =>
-      post('messages/flags', {'messages': messageIds, 'op': on ? 'add' : 'remove', 'flag': flag});
+      post('messages/flags', {'messages': messageIds, 'op': on ? 'add' : 'remove', 'flag': flag}, retry: true);
 
   /// Marks the messages of [narrow] from [anchor] on as unread, a batch at
   /// a time until the newest.

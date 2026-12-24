@@ -180,7 +180,7 @@ class _ComposeBoxState extends State<ComposeBox> {
     if (!await _ensureTopic()) return false;
     widget.onSend?.call();
     try {
-      await _store.api.sendMessage(_destination, content);
+      await _store.sendMessage(_destination, content);
       return true;
     } on Object catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(l10n.sendFailed('$e'))));

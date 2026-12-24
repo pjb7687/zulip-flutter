@@ -367,22 +367,64 @@ class ZulipStore extends ChangeNotifier {
   Future<void> setTopicPolicy(int streamId, String topic, int policy) =>
       api.post('user_topics', {'stream_id': streamId, 'topic': topic, 'visibility_policy': policy});
 
-  Future<void> markRead(Iterable<Message> messages) async {
-    final ids = [
+  /// What the server still counts unread in [narrow], loaded or not: a
+  /// conversation opens on its newest messages, and one left unread further
+  /// back would otherwise stay so (topics we muted aside, as in the counts).
+  Set<int> unreadIdsIn(Narrow narrow) => switch (narrow) {
+        DmNarrow() => {...?_unreadDms[narrow.key]},
+        TopicNarrow(:final streamId, :final topic) => {...?_unreadTopics[streamId]?[topic.toLowerCase()]},
+        ChannelNarrow(:final streamId) => {
+            for (final MapEntry(key: topic, value: ids) in (_unreadTopics[streamId] ?? const <String, Set<int>>{}).entries)
+              if (topicPolicy(streamId, topic) != TopicPolicy.muted) ...ids,
+          },
+        FilterNarrow() => const {},
+      };
+
+  /// Marks [messages] read, and with [narrow] the rest of it the server
+  /// counts unread.
+  Future<void> markRead(Iterable<Message> messages, {Narrow? narrow}) async {
+    final ids = {
       for (final m in messages)
         if (!m.isRead) m.id,
-    ];
+      if (narrow != null) ...unreadIdsIn(narrow),
+    };
     if (ids.isEmpty) return;
     for (final m in messages) {
       m.flags.add('read');
     }
-    _removeUnread(ids.toSet());
+    _removeUnread(ids);
     notifyListeners();
     try {
-      await api.markRead(ids);
+      await api.markRead(ids.toList()..sort());
     } on Object {
       // The server still has them unread; the next reload shows that.
     }
+  }
+
+  /// Sends [content] to [narrow].  If the network drops the request on its
+  /// way (a phone moving between Wi-Fi and mobile data), it may have
+  /// arrived or not: it is sent again only if it is not there, so it never
+  /// arrives twice.
+  Future<void> sendMessage(Narrow narrow, String content) async {
+    final sentAfter = DateTime.now().subtract(const Duration(seconds: 5));
+    try {
+      await api.sendMessage(narrow, content);
+    } on Object catch (e) {
+      if (!ZulipApi.isDropped(e)) rethrow;
+      await Future<void>.delayed(const Duration(seconds: 1));
+      if (await _arrived(narrow, content, sentAfter)) return;
+      await api.sendMessage(narrow, content);
+    }
+  }
+
+  /// Whether our [content] is among [narrow]'s newest messages since [after].
+  Future<bool> _arrived(Narrow narrow, String content, DateTime after) async {
+    final result = await api.getMessages(narrow: narrow.toApi(), numBefore: 10, markdown: false);
+    final text = content.trim();
+    return result.messages.any((m) =>
+        m.senderId == selfUserId &&
+        m.timestamp >= after.millisecondsSinceEpoch ~/ 1000 &&
+        m.content.trim() == text);
   }
 
   // Loading.

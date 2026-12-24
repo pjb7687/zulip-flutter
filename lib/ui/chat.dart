@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:html/parser.dart' as html_parser;
 import 'package:intl/intl.dart';
@@ -24,17 +25,21 @@ import 'network_image.dart';
 import 'poll.dart';
 import 'rich_clipboard.dart';
 import 'scheduled.dart';
+import 'search_page.dart';
 import 'theme.dart';
 
 part 'message_actions.dart';
 
 /// A full-screen conversation.
 class ChatPage extends StatelessWidget {
-  const ChatPage({super.key, required this.narrow, required this.title, this.subtitle});
+  const ChatPage({super.key, required this.narrow, required this.title, this.subtitle, this.focus});
 
   final Narrow narrow;
   final String title;
   final String? subtitle;
+
+  /// A message to open at, lit up; see [ChatView.focus].
+  final int? focus;
 
   static Route<void> route(Narrow narrow, String title, {String? subtitle}) => MaterialPageRoute(
     builder: (_) => ChatPage(narrow: narrow, title: title, subtitle: subtitle),
@@ -84,6 +89,13 @@ class ChatPage extends StatelessWidget {
         actions: [
           if (narrow is DmNarrow)
             IconButton(
+              tooltip: context.l10n.searchIn(title),
+              icon: const Icon(Icons.search_rounded),
+              onPressed: () => Navigator.push(context,
+                  MaterialPageRoute<void>(builder: (_) => MessageSearchPage(within: narrow, withinName: title))),
+            ),
+          if (narrow is DmNarrow)
+            IconButton(
               tooltip: context.l10n.chatInfo,
               icon: const Icon(Icons.more_horiz_rounded),
               onPressed: () => Navigator.push(context, ChatInfoPage.route(narrow)),
@@ -91,7 +103,7 @@ class ChatPage extends StatelessWidget {
           const SizedBox(width: 4),
         ],
       ),
-      body: ChatView(narrow: narrow),
+      body: ChatView(narrow: narrow, focus: focus),
     );
   }
 }
@@ -106,9 +118,14 @@ class ChatView extends StatefulWidget {
     this.onTopicLongPress,
     this.defaultTopic,
     this.topics = const [],
+    this.focus,
   });
 
   final Narrow narrow;
+
+  /// A message to open at, lit up (a search result); without one, the
+  /// view opens at the first unread message, if any.
+  final int? focus;
 
   /// Whether the view is on screen; its messages are marked read only then.
   final bool active;
@@ -147,7 +164,7 @@ class _ChatViewState extends State<ChatView> {
     final store = StoreScope.of(context);
     if (_model == null || _model!.store != store) {
       _model?.dispose();
-      _model = MessageListModel(store, widget.narrow, active: widget.active);
+      _model = _newModel(store);
       _resetStarred(store);
     }
   }
@@ -157,11 +174,74 @@ class _ChatViewState extends State<ChatView> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.narrow != widget.narrow) {
       _model?.dispose();
-      _model = MessageListModel(StoreScope.of(context), widget.narrow, active: widget.active);
+      _model = _newModel(StoreScope.of(context));
       _resetStarred(StoreScope.of(context));
     } else {
       _model!.active = widget.active;
+      // Shown now (the assistant's tab picked): to its first unread.
+      if (widget.active && !oldWidget.active) _onModel();
     }
+  }
+
+  MessageListModel _newModel(ZulipStore store) {
+    _lit = const {};
+    _targetId = null;
+    return MessageListModel(store, widget.narrow, active: widget.active, focus: widget.focus)
+      ..addListener(_onModel);
+  }
+
+  /// The message the view goes to once loaded (the first unread, or the
+  /// one asked for), found by this key; and the messages lit up there.
+  final _targetKey = GlobalKey();
+  int? _targetId;
+  Set<int> _lit = const {};
+
+  void _onModel() {
+    final model = _model;
+    // Not while hidden (the assistant's tab not picked): it would be done unseen.
+    if (model == null || model.loading || model.target == null || !widget.active) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _goToTarget(model));
+  }
+
+  /// Scrolls up to [MessageListModel.target] (unless it is already wholly
+  /// on screen, near the newest, say) and lights up the messages to see.
+  Future<void> _goToTarget(MessageListModel model) async {
+    final id = model.target;
+    if (id == null || !identical(model, _model) || !mounted) return;
+    model.target = null;
+    setState(() => _targetId = id);
+    await WidgetsBinding.instance.endOfFrame;
+    // The list builds only what is near the screen: go up until the
+    // message is built, then to just above it.
+    for (var i = 0; i < 400 && mounted && _scroll.hasClients; i++) {
+      final box = _targetKey.currentContext?.findRenderObject();
+      if (box != null && box.attached) {
+        final viewport = RenderAbstractViewport.of(box);
+        // The list is reversed: at [top] the message's top meets the
+        // screen's top; at [bottom], its bottom the screen's bottom.
+        final top = viewport.getOffsetToReveal(box, 1).offset;
+        final bottom = viewport.getOffsetToReveal(box, 0).offset;
+        final position = _scroll.position;
+        if (position.pixels < top || position.pixels > bottom) {
+          final to = (top + 56).clamp(position.minScrollExtent, position.maxScrollExtent);
+          if ((to - position.pixels).abs() > 4000) {
+            _scroll.jumpTo(to);
+          } else {
+            await _scroll.animateTo(to, duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic);
+          }
+        }
+        break;
+      }
+      final position = _scroll.position;
+      if (position.pixels >= position.maxScrollExtent) break;
+      _scroll.jumpTo((position.pixels + position.viewportDimension * 0.8).clamp(0, position.maxScrollExtent));
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    if (!mounted || !identical(model, _model)) return;
+    setState(() => _lit = model.highlight);
+    // Once: a message built again later (scrolled away and back) stays as it is.
+    await Future<void>.delayed(const Duration(milliseconds: 2400));
+    if (mounted && identical(model, _model)) setState(() => _lit = const {});
   }
 
   /// The starred messages, for the bar at the top: not for messages from
@@ -223,6 +303,13 @@ class _ChatViewState extends State<ChatView> {
                           action: FilledButton(onPressed: model.fetchInitial, child: Text(context.l10n.retry)),
                         );
                       }
+                      if (model.messages.isEmpty && widget.narrow is FilterNarrow && (widget.narrow as FilterNarrow).isSearch) {
+                        return EmptyState(
+                          icon: Icons.search_off_rounded,
+                          mascot: Mascot.puzzled,
+                          text: context.l10n.noSearchResults,
+                        );
+                      }
                       if (model.messages.isEmpty) {
                         return EmptyState(
                           icon: Icons.waving_hand_outlined,
@@ -234,6 +321,9 @@ class _ChatViewState extends State<ChatView> {
                       return _MessageList(
                         model: model,
                         controller: _scroll,
+                        targetKey: _targetKey,
+                        targetId: _targetId,
+                        lit: _lit,
                         onTopicTap: widget.onTopicTap,
                         onTopicLongPress: widget.onTopicLongPress,
                       );
@@ -393,10 +483,25 @@ class _TypingDotsState extends State<TypingDots> with SingleTickerProviderStateM
 }
 
 class _MessageList extends StatelessWidget {
-  const _MessageList({required this.model, required this.controller, this.onTopicTap, this.onTopicLongPress});
+  const _MessageList({
+    required this.model,
+    required this.controller,
+    required this.targetKey,
+    this.targetId,
+    this.lit = const {},
+    this.onTopicTap,
+    this.onTopicLongPress,
+  });
 
   final MessageListModel model;
   final ScrollController controller;
+
+  /// Given to the message the view is going to, [targetId].
+  final GlobalKey targetKey;
+  final int? targetId;
+
+  /// Messages that flash, to be seen: the unread, or a search's find.
+  final Set<int> lit;
   final ValueChanged<String>? onTopicTap;
   final ValueChanged<String>? onTopicLongPress;
 
@@ -460,13 +565,17 @@ class _MessageList extends StatelessWidget {
                 onTap: onTopicTap,
                 onLongPress: onTopicLongPress,
               ),
-            _MessageItem(
-              message: message,
-              mine: message.senderId == store.selfUserId,
-              startsGroup: startsGroup,
-              endsGroup: endsGroup,
-              narrow: model.narrow,
-              wide: model.narrow is! DmNarrow,
+            _Flash(
+              key: message.id == targetId ? targetKey : null,
+              on: lit.contains(message.id),
+              child: _MessageItem(
+                message: message,
+                mine: message.senderId == store.selfUserId,
+                startsGroup: startsGroup,
+                endsGroup: endsGroup,
+                narrow: model.narrow,
+                wide: model.narrow is! DmNarrow,
+              ),
             ),
           ],
         );
@@ -479,6 +588,60 @@ class _MessageList extends StatelessWidget {
     return _ModelScope(
       model: model,
       child: LoadedMessagesScope(messages: messages, child: shown),
+    );
+  }
+}
+
+/// Lights a message up for a moment, twice, when [on] turns true: the
+/// unread on opening a conversation, or the message a search found.
+class _Flash extends StatefulWidget {
+  const _Flash({super.key, required this.on, required this.child});
+
+  final bool on;
+  final Widget child;
+
+  @override
+  State<_Flash> createState() => _FlashState();
+}
+
+class _FlashState extends State<_Flash> with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 1900));
+  late final _strength = TweenSequence<double>([
+    TweenSequenceItem(tween: Tween(begin: 0, end: 1), weight: 12),
+    TweenSequenceItem(tween: Tween(begin: 1, end: 0.3), weight: 14),
+    TweenSequenceItem(tween: Tween(begin: 0.3, end: 1), weight: 14),
+    TweenSequenceItem(tween: ConstantTween(1), weight: 20),
+    TweenSequenceItem(tween: Tween(begin: 1, end: 0), weight: 40),
+  ]).animate(_controller);
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.on) _controller.forward();
+  }
+
+  @override
+  void didUpdateWidget(_Flash old) {
+    super.didUpdateWidget(old);
+    if (widget.on && !old.on) _controller.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.primary;
+    return AnimatedBuilder(
+      animation: _strength,
+      builder: (context, child) => DecoratedBox(
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.16 * _strength.value)),
+        child: child,
+      ),
+      child: widget.child,
     );
   }
 }

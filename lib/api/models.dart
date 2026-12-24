@@ -289,7 +289,8 @@ class Message {
       senderName: json['sender_full_name'] as String,
       avatarUrl: json['avatar_url'] as String?,
       timestamp: json['timestamp'] as int,
-      content: json['content'] as String,
+      // In search results, the words found are marked (`<span class="highlight">`).
+      content: (json['match_content'] ?? json['content']) as String,
       streamId: isDm ? null : json['stream_id'] as int?,
       topic: isDm ? null : json['subject'] as String?,
       dmUserIds: isDm
@@ -450,11 +451,13 @@ class TopicNarrow extends Narrow {
   int get hashCode => Object.hash(streamId, topic);
 }
 
-/// Messages from anywhere picked by one filter: someone's messages, or
-/// the starred ones. Read only: nothing is written here.
+/// Messages from anywhere picked by one filter: someone's messages, the
+/// starred ones, or those a search finds (in one conversation, [within],
+/// or everywhere). Read only: nothing is written here.
 class FilterNarrow extends Narrow {
-  const FilterNarrow.sender(int this.userId) : starred = false;
-  const FilterNarrow.starred() : userId = null, starred = true;
+  const FilterNarrow.sender(int this.userId) : starred = false, query = null, within = null;
+  const FilterNarrow.starred() : userId = null, starred = true, query = null, within = null;
+  const FilterNarrow.search(String this.query, {this.within}) : userId = null, starred = false;
 
   /// Whose messages, for [FilterNarrow.sender].
   final int? userId;
@@ -462,21 +465,39 @@ class FilterNarrow extends Narrow {
   /// The messages we starred.
   final bool starred;
 
+  /// The words searched for, for [FilterNarrow.search].
+  final String? query;
+
+  /// The conversation searched, if not everywhere.
+  final Narrow? within;
+
+  bool get isSearch => query != null;
+
   @override
   List<Map<String, Object>> toApi() => [
+        ...?within?.toApi(),
         if (userId case final id?) {'operator': 'sender', 'operand': id},
         if (starred) {'operator': 'is', 'operand': 'starred'},
+        if (query case final q?) {'operator': 'search', 'operand': q},
       ];
 
+  /// A search takes no new messages: only the server knows what matches.
   @override
   bool contains(Message message, int selfUserId) =>
-      (userId == null || message.senderId == userId) && (!starred || message.flags.contains('starred'));
+      query == null &&
+      (userId == null || message.senderId == userId) &&
+      (!starred || message.flags.contains('starred'));
 
   @override
-  bool operator ==(Object other) => other is FilterNarrow && other.userId == userId && other.starred == starred;
+  bool operator ==(Object other) =>
+      other is FilterNarrow &&
+      other.userId == userId &&
+      other.starred == starred &&
+      other.query == query &&
+      other.within == within;
 
   @override
-  int get hashCode => Object.hash(userId, starred);
+  int get hashCode => Object.hash(userId, starred, query, within);
 }
 
 /// A channel in the organization, joined or not.
