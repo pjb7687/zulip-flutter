@@ -158,7 +158,13 @@ class AppLocalizationsKo extends AppLocalizations {
       '그 단어가 들어간 메시지를 모두 찾습니다. 최근 메시지가 아래에 나옵니다.';
 
   @override
-  String get searchClear => '지우기';
+  String get searchClose => '검색 닫기';
+
+  @override
+  String get searchScopeAll => '전체 대화';
+
+  @override
+  String get searchScopeRemove => '전체 대화에서 검색';
 
   @override
   String get sendMessage => '1:1 채팅';

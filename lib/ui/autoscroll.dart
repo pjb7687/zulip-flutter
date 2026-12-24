@@ -13,7 +13,13 @@ class AppScrollBehavior extends MaterialScrollBehavior {
   @override
   Widget buildScrollbar(BuildContext context, Widget child, ScrollableDetails details) {
     final bar = super.buildScrollbar(context, child, details);
-    return isDesktop ? MiddleClickScroll(direction: details.direction, child: bar) : bar;
+    final controller = details.controller;
+    // The list's own scope sits inside [child], so its controller is how
+    // the press finds the list (Scrollable.of here would find the list
+    // around it, or none).
+    return isDesktop && controller != null
+        ? MiddleClickScroll(direction: details.direction, controller: controller, child: bar)
+        : bar;
   }
 }
 
@@ -22,9 +28,10 @@ class AppScrollBehavior extends MaterialScrollBehavior {
 /// mouse. Held and moved, it stops when let go; clicked, at the next click
 /// (which does nothing else), a scroll of the wheel or Esc.
 class MiddleClickScroll extends StatefulWidget {
-  const MiddleClickScroll({super.key, required this.direction, required this.child});
+  const MiddleClickScroll({super.key, required this.direction, required this.controller, required this.child});
 
   final AxisDirection direction;
+  final ScrollController controller;
   final Widget child;
 
   @override
@@ -50,10 +57,18 @@ class _MiddleClickScrollState extends State<MiddleClickScroll> with SingleTicker
 
   bool get _vertical => axisDirectionToAxis(widget.direction) == Axis.vertical;
 
+  /// The list's position: none while it has none, or when its controller
+  /// is shared and so does not say which is this one.
+  ScrollPosition? get _position {
+    if (!mounted) return null;
+    final positions = widget.controller.positions;
+    return positions.length == 1 ? positions.single : null;
+  }
+
   void _onDown(PointerDownEvent event) {
     if (event.kind != PointerDeviceKind.mouse || event.buttons != kMiddleMouseButton) return;
     if (_claimed == event.pointer || _active != null) return;
-    final position = Scrollable.maybeOf(context)?.position;
+    final position = _position;
     if (position == null || !position.hasContentDimensions) return;
     if (position.maxScrollExtent <= position.minScrollExtent) return;
     _claimed = event.pointer;
@@ -127,7 +142,7 @@ class _MiddleClickScrollState extends State<MiddleClickScroll> with SingleTicker
   void _tick(Duration elapsed) {
     final seconds = (elapsed - _last).inMicroseconds / Duration.microsecondsPerSecond;
     _last = elapsed;
-    final position = mounted ? Scrollable.maybeOf(context)?.position : null;
+    final position = _position;
     if (position == null) {
       _stop();
       return;

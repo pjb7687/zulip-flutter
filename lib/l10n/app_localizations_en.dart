@@ -159,7 +159,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Every message with them is found, newest at the bottom.';
 
   @override
-  String get searchClear => 'Clear';
+  String get searchClose => 'Close search';
+
+  @override
+  String get searchScopeAll => 'All conversations';
+
+  @override
+  String get searchScopeRemove => 'Search all conversations';
 
   @override
   String get sendMessage => 'Message';

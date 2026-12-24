@@ -359,11 +359,23 @@ abstract class AppLocalizations {
   /// **'Every message with them is found, newest at the bottom.'**
   String get searchMessagesDetail;
 
-  /// No description provided for @searchClear.
+  /// No description provided for @searchClose.
   ///
   /// In en, this message translates to:
-  /// **'Clear'**
-  String get searchClear;
+  /// **'Close search'**
+  String get searchClose;
+
+  /// No description provided for @searchScopeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All conversations'**
+  String get searchScopeAll;
+
+  /// No description provided for @searchScopeRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Search all conversations'**
+  String get searchScopeRemove;
 
   /// No description provided for @sendMessage.
   ///

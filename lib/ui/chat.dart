@@ -91,8 +91,12 @@ class ChatPage extends StatelessWidget {
             IconButton(
               tooltip: context.l10n.searchIn(title),
               icon: const Icon(Icons.search_rounded),
-              onPressed: () => Navigator.push(context,
-                  MaterialPageRoute<void>(builder: (_) => MessageSearchPage(within: narrow, withinName: title))),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => MessageSearchPage(within: narrow, withinName: title),
+                ),
+              ),
             ),
           if (narrow is DmNarrow)
             IconButton(
@@ -152,10 +156,26 @@ class _ChatViewState extends State<ChatView> {
   final _scroll = ScrollController();
   final _scrolledUp = ValueNotifier(false);
 
+  /// The keys for the conversation (PgUp, PgDn): focus is here or in the
+  /// view (the box, a message) for them to reach [build]'s shortcuts.
+  final _keys = FocusNode(debugLabel: 'ChatView', skipTraversal: true);
+
   @override
   void initState() {
     super.initState();
     _scroll.addListener(_onScroll);
+    _takeKeys();
+  }
+
+  /// On a computer, once shown: the keys come here, unless something
+  /// is being typed elsewhere (the search box, whose results this is).
+  void _takeKeys() {
+    if (!isDesktop || !widget.active) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _keys.hasFocus) return;
+      final typing = FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<EditableText>();
+      if (typing == null) _keys.requestFocus();
+    });
   }
 
   @override
@@ -176,18 +196,21 @@ class _ChatViewState extends State<ChatView> {
       _model?.dispose();
       _model = _newModel(StoreScope.of(context));
       _resetStarred(StoreScope.of(context));
+      _takeKeys();
     } else {
       _model!.active = widget.active;
       // Shown now (the assistant's tab picked): to its first unread.
-      if (widget.active && !oldWidget.active) _onModel();
+      if (widget.active && !oldWidget.active) {
+        _onModel();
+        _takeKeys();
+      }
     }
   }
 
   MessageListModel _newModel(ZulipStore store) {
     _lit = const {};
     _targetId = null;
-    return MessageListModel(store, widget.narrow, active: widget.active, focus: widget.focus)
-      ..addListener(_onModel);
+    return MessageListModel(store, widget.narrow, active: widget.active, focus: widget.focus)..addListener(_onModel);
   }
 
   /// The message the view goes to once loaded (the first unread, or the
@@ -268,12 +291,25 @@ class _ChatViewState extends State<ChatView> {
     }
   }
 
+  /// A page up (older) or down (newer), for PgUp and PgDn: the list is
+  /// reversed, so older messages are at larger offsets.
+  void _page(int direction) {
+    if (!_scroll.hasClients) return;
+    final position = _scroll.position;
+    final to = (position.pixels + direction * position.viewportDimension * 0.85).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    _scroll.animateTo(to, duration: const Duration(milliseconds: 180), curve: Curves.easeOutCubic);
+  }
+
   @override
   void dispose() {
     _model?.dispose();
     _starred?.dispose();
     _scroll.dispose();
     _scrolledUp.dispose();
+    _keys.dispose();
     super.dispose();
   }
 
@@ -281,95 +317,115 @@ class _ChatViewState extends State<ChatView> {
   Widget build(BuildContext context) {
     final model = _model!;
     final colors = AppColors.of(context);
-    return ColoredBox(
-      color: colors.chatBackground,
-      child: Column(
-        children: [
-          if (_starred case final starred?) _StarredBar(starred: starred),
-          Expanded(
-            child: Stack(
+    // PgUp and PgDn scroll the messages, also while typing: closer to the
+    // box than the app's text editing keys, these come first.
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.pageUp): () => _page(1),
+        const SingleActivator(LogicalKeyboardKey.pageDown): () => _page(-1),
+      },
+      child: Focus(
+        focusNode: _keys,
+        child: Listener(
+          // A click in the conversation brings the keys here, if they are
+          // not already in it (the box keeps them).
+          onPointerDown: (_) {
+            if (isDesktop && !_keys.hasFocus) _keys.requestFocus();
+          },
+          child: ColoredBox(
+            color: colors.chatBackground,
+            child: Column(
               children: [
-                Positioned.fill(
-                  child: ListenableBuilder(
-                    listenable: model,
-                    builder: (context, _) {
-                      if (model.loading && model.messages.isEmpty) return const Loading();
-                      if (model.error != null && model.messages.isEmpty) {
-                        return EmptyState(
-                          icon: Icons.cloud_off_rounded,
-                          mascot: Mascot.puzzled,
-                          text: context.l10n.loadFailed,
-                          detail: '${model.error}',
-                          action: FilledButton(onPressed: model.fetchInitial, child: Text(context.l10n.retry)),
-                        );
-                      }
-                      if (model.messages.isEmpty && widget.narrow is FilterNarrow && (widget.narrow as FilterNarrow).isSearch) {
-                        return EmptyState(
-                          icon: Icons.search_off_rounded,
-                          mascot: Mascot.puzzled,
-                          text: context.l10n.noSearchResults,
-                        );
-                      }
-                      if (model.messages.isEmpty) {
-                        return EmptyState(
-                          icon: Icons.waving_hand_outlined,
-                          mascot: Mascot.hello,
-                          text: context.l10n.noMessages,
-                          detail: context.l10n.noMessagesDetail,
-                        );
-                      }
-                      return _MessageList(
-                        model: model,
-                        controller: _scroll,
-                        targetKey: _targetKey,
-                        targetId: _targetId,
-                        lit: _lit,
-                        onTopicTap: widget.onTopicTap,
-                        onTopicLongPress: widget.onTopicLongPress,
-                      );
-                    },
-                  ),
-                ),
-                Positioned(
-                  right: 14,
-                  bottom: 12,
-                  child: ValueListenableBuilder(
-                    valueListenable: _scrolledUp,
-                    builder: (context, up, _) => AnimatedScale(
-                      scale: up ? 1 : 0,
-                      duration: const Duration(milliseconds: 180),
-                      child: Material(
-                        color: colors.card,
-                        shape: const CircleBorder(),
-                        elevation: 3,
-                        shadowColor: Colors.black26,
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: _scrollToBottom,
-                          child: Padding(
-                            padding: const EdgeInsets.all(9),
-                            child: Icon(Icons.keyboard_arrow_down_rounded, color: colors.textSecondary),
+                if (_starred case final starred?) _StarredBar(starred: starred),
+                Expanded(
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: ListenableBuilder(
+                          listenable: model,
+                          builder: (context, _) {
+                            if (model.loading && model.messages.isEmpty) return const Loading();
+                            if (model.error != null && model.messages.isEmpty) {
+                              return EmptyState(
+                                icon: Icons.cloud_off_rounded,
+                                mascot: Mascot.puzzled,
+                                text: context.l10n.loadFailed,
+                                detail: '${model.error}',
+                                action: FilledButton(onPressed: model.fetchInitial, child: Text(context.l10n.retry)),
+                              );
+                            }
+                            if (model.messages.isEmpty &&
+                                widget.narrow is FilterNarrow &&
+                                (widget.narrow as FilterNarrow).isSearch) {
+                              return EmptyState(
+                                icon: Icons.search_off_rounded,
+                                mascot: Mascot.puzzled,
+                                text: context.l10n.noSearchResults,
+                              );
+                            }
+                            if (model.messages.isEmpty) {
+                              return EmptyState(
+                                icon: Icons.waving_hand_outlined,
+                                mascot: Mascot.hello,
+                                text: context.l10n.noMessages,
+                                detail: context.l10n.noMessagesDetail,
+                              );
+                            }
+                            return _MessageList(
+                              model: model,
+                              controller: _scroll,
+                              targetKey: _targetKey,
+                              targetId: _targetId,
+                              lit: _lit,
+                              onTopicTap: widget.onTopicTap,
+                              onTopicLongPress: widget.onTopicLongPress,
+                            );
+                          },
+                        ),
+                      ),
+                      Positioned(
+                        right: 14,
+                        bottom: 12,
+                        child: ValueListenableBuilder(
+                          valueListenable: _scrolledUp,
+                          builder: (context, up, _) => AnimatedScale(
+                            scale: up ? 1 : 0,
+                            duration: const Duration(milliseconds: 180),
+                            child: Material(
+                              color: colors.card,
+                              shape: const CircleBorder(),
+                              elevation: 3,
+                              shadowColor: Colors.black26,
+                              child: InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: _scrollToBottom,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(9),
+                                  child: Icon(Icons.keyboard_arrow_down_rounded, color: colors.textSecondary),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
+                // Messages from anywhere (someone's, the starred) take none.
+                if (widget.narrow is! FilterNarrow) ...[
+                  TypingIndicator(narrow: widget.narrow),
+                  ScheduledBanner(narrow: widget.narrow),
+                  ComposeBox(
+                    narrow: widget.narrow,
+                    defaultTopic: widget.defaultTopic,
+                    topics: widget.topics,
+                    onSend: _scrollToBottom,
+                  ),
+                ],
               ],
             ),
           ),
-          // Messages from anywhere (someone's, the starred) take none.
-          if (widget.narrow is! FilterNarrow) ...[
-            TypingIndicator(narrow: widget.narrow),
-            ScheduledBanner(narrow: widget.narrow),
-            ComposeBox(
-              narrow: widget.narrow,
-              defaultTopic: widget.defaultTopic,
-              topics: widget.topics,
-              onSend: _scrollToBottom,
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }
@@ -1067,13 +1123,8 @@ class _ToProfile extends StatelessWidget {
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
-        onTapUp: (details) => showUserMenu(
-          context,
-          user,
-          position: details.globalPosition,
-          replyIn: narrow,
-          replyTopic: message.topic,
-        ),
+        onTapUp: (details) =>
+            showUserMenu(context, user, position: details.globalPosition, replyIn: narrow, replyTopic: message.topic),
         child: child,
       ),
     );
