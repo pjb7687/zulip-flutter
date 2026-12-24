@@ -1,3 +1,4 @@
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:html/parser.dart' as html_parser;
@@ -319,113 +320,180 @@ class _ChatViewState extends State<ChatView> {
     final colors = AppColors.of(context);
     // PgUp and PgDn scroll the messages, also while typing: closer to the
     // box than the app's text editing keys, these come first.
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.pageUp): () => _page(1),
-        const SingleActivator(LogicalKeyboardKey.pageDown): () => _page(-1),
-      },
-      child: Focus(
-        focusNode: _keys,
-        child: Listener(
-          // A click in the conversation brings the keys here, if they are
-          // not already in it (the box keeps them).
-          onPointerDown: (_) {
-            if (isDesktop && !_keys.hasFocus) _keys.requestFocus();
-          },
-          child: ColoredBox(
-            color: colors.chatBackground,
-            child: Column(
-              children: [
-                if (_starred case final starred?) _StarredBar(starred: starred),
-                Expanded(
-                  child: Stack(
-                    children: [
-                      Positioned.fill(
-                        child: ListenableBuilder(
-                          listenable: model,
-                          builder: (context, _) {
-                            if (model.loading && model.messages.isEmpty) return const Loading();
-                            if (model.error != null && model.messages.isEmpty) {
-                              return EmptyState(
-                                icon: Icons.cloud_off_rounded,
-                                mascot: Mascot.puzzled,
-                                text: context.l10n.loadFailed,
-                                detail: '${model.error}',
-                                action: FilledButton(onPressed: model.fetchInitial, child: Text(context.l10n.retry)),
+    return _droppable(
+      CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.pageUp): () => _page(1),
+          const SingleActivator(LogicalKeyboardKey.pageDown): () => _page(-1),
+        },
+        child: Focus(
+          focusNode: _keys,
+          child: Listener(
+            // A click in the conversation brings the keys here, if they are
+            // not already in it (the box keeps them).
+            onPointerDown: (_) {
+              if (isDesktop && !_keys.hasFocus) _keys.requestFocus();
+            },
+            child: ColoredBox(
+              color: colors.chatBackground,
+              child: Column(
+                children: [
+                  if (_starred case final starred?) _StarredBar(starred: starred),
+                  Expanded(
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: ListenableBuilder(
+                            listenable: model,
+                            builder: (context, _) {
+                              if (model.loading && model.messages.isEmpty) return const Loading();
+                              if (model.error != null && model.messages.isEmpty) {
+                                return EmptyState(
+                                  icon: Icons.cloud_off_rounded,
+                                  mascot: Mascot.puzzled,
+                                  text: context.l10n.loadFailed,
+                                  detail: '${model.error}',
+                                  action: FilledButton(onPressed: model.fetchInitial, child: Text(context.l10n.retry)),
+                                );
+                              }
+                              if (model.messages.isEmpty &&
+                                  widget.narrow is FilterNarrow &&
+                                  (widget.narrow as FilterNarrow).isSearch) {
+                                return EmptyState(
+                                  icon: Icons.search_off_rounded,
+                                  mascot: Mascot.puzzled,
+                                  text: context.l10n.noSearchResults,
+                                );
+                              }
+                              if (model.messages.isEmpty) {
+                                return EmptyState(
+                                  icon: Icons.waving_hand_outlined,
+                                  mascot: Mascot.hello,
+                                  text: context.l10n.noMessages,
+                                  detail: context.l10n.noMessagesDetail,
+                                );
+                              }
+                              return _MessageList(
+                                model: model,
+                                controller: _scroll,
+                                targetKey: _targetKey,
+                                targetId: _targetId,
+                                lit: _lit,
+                                onTopicTap: widget.onTopicTap,
+                                onTopicLongPress: widget.onTopicLongPress,
                               );
-                            }
-                            if (model.messages.isEmpty &&
-                                widget.narrow is FilterNarrow &&
-                                (widget.narrow as FilterNarrow).isSearch) {
-                              return EmptyState(
-                                icon: Icons.search_off_rounded,
-                                mascot: Mascot.puzzled,
-                                text: context.l10n.noSearchResults,
-                              );
-                            }
-                            if (model.messages.isEmpty) {
-                              return EmptyState(
-                                icon: Icons.waving_hand_outlined,
-                                mascot: Mascot.hello,
-                                text: context.l10n.noMessages,
-                                detail: context.l10n.noMessagesDetail,
-                              );
-                            }
-                            return _MessageList(
-                              model: model,
-                              controller: _scroll,
-                              targetKey: _targetKey,
-                              targetId: _targetId,
-                              lit: _lit,
-                              onTopicTap: widget.onTopicTap,
-                              onTopicLongPress: widget.onTopicLongPress,
-                            );
-                          },
+                            },
+                          ),
                         ),
-                      ),
-                      Positioned(
-                        right: 14,
-                        bottom: 12,
-                        child: ValueListenableBuilder(
-                          valueListenable: _scrolledUp,
-                          builder: (context, up, _) => AnimatedScale(
-                            scale: up ? 1 : 0,
-                            duration: const Duration(milliseconds: 180),
-                            child: Material(
-                              color: colors.card,
-                              shape: const CircleBorder(),
-                              elevation: 3,
-                              shadowColor: Colors.black26,
-                              child: InkWell(
-                                customBorder: const CircleBorder(),
-                                onTap: _scrollToBottom,
-                                child: Padding(
-                                  padding: const EdgeInsets.all(9),
-                                  child: Icon(Icons.keyboard_arrow_down_rounded, color: colors.textSecondary),
+                        Positioned(
+                          right: 14,
+                          bottom: 12,
+                          child: ValueListenableBuilder(
+                            valueListenable: _scrolledUp,
+                            builder: (context, up, _) => AnimatedScale(
+                              scale: up ? 1 : 0,
+                              duration: const Duration(milliseconds: 180),
+                              child: Material(
+                                color: colors.card,
+                                shape: const CircleBorder(),
+                                elevation: 3,
+                                shadowColor: Colors.black26,
+                                child: InkWell(
+                                  customBorder: const CircleBorder(),
+                                  onTap: _scrollToBottom,
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(9),
+                                    child: Icon(Icons.keyboard_arrow_down_rounded, color: colors.textSecondary),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                // Messages from anywhere (someone's, the starred) take none.
-                if (widget.narrow is! FilterNarrow) ...[
-                  TypingIndicator(narrow: widget.narrow),
-                  ScheduledBanner(narrow: widget.narrow),
-                  ComposeBox(
-                    narrow: widget.narrow,
-                    defaultTopic: widget.defaultTopic,
-                    topics: widget.topics,
-                    onSend: _scrollToBottom,
-                  ),
+                  // Messages from anywhere (someone's, the starred) take none.
+                  if (widget.narrow is! FilterNarrow) ...[
+                    TypingIndicator(narrow: widget.narrow),
+                    ScheduledBanner(narrow: widget.narrow),
+                    ComposeBox(
+                      narrow: widget.narrow,
+                      defaultTopic: widget.defaultTopic,
+                      topics: widget.topics,
+                      onSend: _scrollToBottom,
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  /// Files dragged over the conversation on a computer: shown where they
+  /// would go, and dropped, put in the box as a picked file is.
+  bool _dragging = false;
+
+  Widget _droppable(Widget child) {
+    // Messages from anywhere (a search, the starred) have no box to take them.
+    if (!isDesktop || widget.narrow is FilterNarrow) return child;
+    // A page over this one (its info) is not where they would go.
+    bool here() => widget.active && (ModalRoute.of(context)?.isCurrent ?? true);
+    return DropTarget(
+      enable: widget.active,
+      onDragEntered: (_) {
+        if (here()) setState(() => _dragging = true);
+      },
+      onDragExited: (_) => setState(() => _dragging = false),
+      onDragDone: (details) {
+        setState(() => _dragging = false);
+        if (!here()) return;
+        final files = details.files.whereType<DropItemFile>().toList();
+        if (files.length < details.files.length) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.dropNoFolders)));
+        }
+        ComposeBox.upload(widget.narrow, files);
+      },
+      child: Stack(
+        children: [
+          child,
+          if (_dragging)
+            Positioned.fill(
+              child: IgnorePointer(child: _DropHint(text: context.l10n.dropFiles)),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Over a conversation while files are dragged over it.
+class _DropHint extends StatelessWidget {
+  const _DropHint({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: scheme.surface.withValues(alpha: 0.88),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: scheme.primary, width: 2),
+      ),
+      alignment: Alignment.center,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.upload_file_rounded, size: 48, color: scheme.primary),
+          const SizedBox(height: 12),
+          Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: scheme.primary)),
+        ],
       ),
     );
   }

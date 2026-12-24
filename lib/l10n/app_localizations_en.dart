@@ -563,6 +563,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get dropFiles => 'Drop files here to upload them';
+
+  @override
+  String get dropNoFolders =>
+      'Folders can\'t be uploaded. Drop the files in them.';
+
+  @override
   String uploadFailed(String name, String error) {
     return 'Couldn\'t upload $name: $error';
   }

@@ -55,6 +55,17 @@ class ComposeBox extends StatefulWidget {
     _pending[narrow] = (text: text, topic: topic, block: block);
   }
 
+  /// Uploads [files] from the box of [narrow], as if picked there: dropped
+  /// on the conversation.
+  static void upload(Narrow narrow, List<XFile> files) {
+    for (final box in _open.reversed) {
+      if (box.widget.narrow == narrow) {
+        box._upload(files);
+        return;
+      }
+    }
+  }
+
   @override
   State<ComposeBox> createState() => _ComposeBoxState();
 }
@@ -136,18 +147,18 @@ class _ComposeBoxState extends State<ComposeBox> {
   /// ("주제 없음"): `allow_empty_topic`, `disable_empty_topic` or
   /// `empty_topic_only`.  Null elsewhere.
   String? get _topicsPolicy => switch (widget.narrow) {
-        ChannelNarrow(:final streamId) => _store.topicsPolicy(streamId),
-        _ => null,
-      };
+    ChannelNarrow(:final streamId) => _store.topicsPolicy(streamId),
+    _ => null,
+  };
 
   bool get _emptyTopicAllowed => _topicsPolicy != 'disable_empty_topic';
 
   /// Where a message goes: for a whole channel, the picked topic.
   Narrow get _destination => switch (widget.narrow) {
-        ChannelNarrow(:final streamId) when _topicsPolicy == 'empty_topic_only' => TopicNarrow(streamId, ''),
-        ChannelNarrow(:final streamId) => TopicNarrow(streamId, _topic.trim()),
-        final other => other,
-      };
+    ChannelNarrow(:final streamId) when _topicsPolicy == 'empty_topic_only' => TopicNarrow(streamId, ''),
+    ChannelNarrow(:final streamId) => TopicNarrow(streamId, _topic.trim()),
+    final other => other,
+  };
 
   /// For a channel that needs a topic, asks for one if there is none yet.
   /// False if the user gave none.
@@ -159,10 +170,10 @@ class _ComposeBoxState extends State<ComposeBox> {
 
   /// Where typing notices go, if anywhere.
   Narrow? get _typingTarget => switch (widget.narrow) {
-        ChannelNarrow() when _topic.trim().isEmpty && !_emptyTopicAllowed => null,
-        DmNarrow(:final userIds) when userIds.length == 1 && userIds.single == _store.selfUserId => null,
-        _ => _destination,
-      };
+    ChannelNarrow() when _topic.trim().isEmpty && !_emptyTopicAllowed => null,
+    DmNarrow(:final userIds) when userIds.length == 1 && userIds.single == _store.selfUserId => null,
+    _ => _destination,
+  };
 
   void _onTextChanged(String text) {
     final target = _typingTarget;
@@ -260,7 +271,12 @@ class _ComposeBoxState extends State<ComposeBox> {
       final back = HardwareKeyboard.instance.isShiftPressed;
       if (cycle != null) {
         final n = cycle.list.length;
-        _writeCompletion((trigger: cycle.trigger, list: cycle.list, index: (cycle.index + (back ? n - 1 : 1)) % n, before: cycle.before));
+        _writeCompletion((
+          trigger: cycle.trigger,
+          list: cycle.list,
+          index: (cycle.index + (back ? n - 1 : 1)) % n,
+          before: cycle.before,
+        ));
         return KeyEventResult.handled;
       }
       final trigger = _trigger;
@@ -287,7 +303,9 @@ class _ComposeBoxState extends State<ComposeBox> {
   }
 
   /// Puts the cycle's current suggestion in place of what it completes.
-  void _writeCompletion(({SuggestionTrigger trigger, List<Suggestion> list, int index, TextEditingValue before}) cycle) {
+  void _writeCompletion(
+    ({SuggestionTrigger trigger, List<Suggestion> list, int index, TextEditingValue before}) cycle,
+  ) {
     final value = _controller.value;
     final end = value.selection.isCollapsed ? value.selection.baseOffset : value.text.length;
     final insert = cycle.list[cycle.index].completion;
@@ -321,19 +339,34 @@ class _ComposeBoxState extends State<ComposeBox> {
     final jitsi = _store.jitsiBase;
     final commands = <(String, IconData, String, void Function(SuggestionTrigger))>[
       ('me', Icons.emoji_people_rounded, l10n.commandMe, (t) => _complete(t, '/me ')),
-      ('poll', Icons.poll_outlined, l10n.attachPoll, (t) {
-        _complete(t, '');
-        _createPoll();
-      }),
+      (
+        'poll',
+        Icons.poll_outlined,
+        l10n.attachPoll,
+        (t) {
+          _complete(t, '');
+          _createPoll();
+        },
+      ),
       if (jitsi != null) ...[
-        ('video', Icons.videocam_outlined, l10n.attachVideoCall, (t) {
-          _complete(t, '');
-          _startCall(jitsi);
-        }),
-        ('voice', Icons.call_outlined, l10n.attachVoiceCall, (t) {
-          _complete(t, '');
-          _startCall(jitsi, voice: true);
-        }),
+        (
+          'video',
+          Icons.videocam_outlined,
+          l10n.attachVideoCall,
+          (t) {
+            _complete(t, '');
+            _startCall(jitsi);
+          },
+        ),
+        (
+          'voice',
+          Icons.call_outlined,
+          l10n.attachVoiceCall,
+          (t) {
+            _complete(t, '');
+            _startCall(jitsi, voice: true);
+          },
+        ),
       ],
     ];
     return [
@@ -352,9 +385,7 @@ class _ComposeBoxState extends State<ComposeBox> {
   /// Puts [text] where the cursor is, on its own line if [block].
   void _insert(String text, {bool block = false}) {
     final value = _controller.value;
-    final selection = value.selection.isValid
-        ? value.selection
-        : TextSelection.collapsed(offset: value.text.length);
+    final selection = value.selection.isValid ? value.selection : TextSelection.collapsed(offset: value.text.length);
     final before = value.text.substring(0, selection.start);
     final after = value.text.substring(selection.end);
     var insert = text;
@@ -372,8 +403,13 @@ class _ComposeBoxState extends State<ComposeBox> {
 
   Future<void> _pickTopic() async {
     final streamId = (widget.narrow as ChannelNarrow).streamId;
-    final topic = await showTopicPicker(context,
-        streamId: streamId, topics: widget.topics, current: _topic, allowEmpty: _emptyTopicAllowed);
+    final topic = await showTopicPicker(
+      context,
+      streamId: streamId,
+      topics: widget.topics,
+      current: _topic,
+      allowEmpty: _emptyTopicAllowed,
+    );
     if (topic == null || !mounted) return;
     setState(() {
       _topic = topic;
@@ -396,17 +432,24 @@ class _ComposeBoxState extends State<ComposeBox> {
   Future<void> _showAttachments() async {
     final l10n = context.l10n;
     final jitsi = _store.jitsiBase;
-    await showActionSheet(context, actions: [
-      SheetAction(icon: Icons.photo_library_outlined, label: l10n.attachPhoto, onTap: _pickMedia),
-      SheetAction(icon: Icons.photo_camera_outlined, label: l10n.attachCamera, onTap: _takePhoto),
-      SheetAction(icon: Icons.attach_file_rounded, label: l10n.attachFile, onTap: _pickFiles),
-      SheetAction(icon: Icons.poll_outlined, label: l10n.attachPoll, onTap: _createPoll),
-      SheetAction(icon: Icons.schedule_send_outlined, label: l10n.scheduleSend, onTap: _schedule),
-      if (jitsi != null) ...[
-        SheetAction(icon: Icons.videocam_outlined, label: l10n.attachVideoCall, onTap: () => _startCall(jitsi)),
-        SheetAction(icon: Icons.call_outlined, label: l10n.attachVoiceCall, onTap: () => _startCall(jitsi, voice: true)),
+    await showActionSheet(
+      context,
+      actions: [
+        SheetAction(icon: Icons.photo_library_outlined, label: l10n.attachPhoto, onTap: _pickMedia),
+        SheetAction(icon: Icons.photo_camera_outlined, label: l10n.attachCamera, onTap: _takePhoto),
+        SheetAction(icon: Icons.attach_file_rounded, label: l10n.attachFile, onTap: _pickFiles),
+        SheetAction(icon: Icons.poll_outlined, label: l10n.attachPoll, onTap: _createPoll),
+        SheetAction(icon: Icons.schedule_send_outlined, label: l10n.scheduleSend, onTap: _schedule),
+        if (jitsi != null) ...[
+          SheetAction(icon: Icons.videocam_outlined, label: l10n.attachVideoCall, onTap: () => _startCall(jitsi)),
+          SheetAction(
+            icon: Icons.call_outlined,
+            label: l10n.attachVoiceCall,
+            onTap: () => _startCall(jitsi, voice: true),
+          ),
+        ],
       ],
-    ]);
+    );
   }
 
   Future<void> _pickMedia() async {
@@ -415,7 +458,12 @@ class _ComposeBoxState extends State<ComposeBox> {
   }
 
   Future<void> _takePhoto() async {
-    final photo = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 2560, maxHeight: 2560, imageQuality: 88);
+    final photo = await ImagePicker().pickImage(
+      source: ImageSource.camera,
+      maxWidth: 2560,
+      maxHeight: 2560,
+      imageQuality: 88,
+    );
     if (photo != null) await _upload([photo]);
   }
 
@@ -436,11 +484,13 @@ class _ComposeBoxState extends State<ComposeBox> {
     if (data == null || data.isEmpty) return;
     await _upload([
       // The name goes in the path too: see ClipboardFiles.read.
-      XFile.fromData(data,
-          path: pastedName(content.mimeType),
-          name: pastedName(content.mimeType),
-          mimeType: content.mimeType,
-          length: data.length),
+      XFile.fromData(
+        data,
+        path: pastedName(content.mimeType),
+        name: pastedName(content.mimeType),
+        mimeType: content.mimeType,
+        length: data.length,
+      ),
     ]);
   }
 
@@ -452,13 +502,15 @@ class _ComposeBoxState extends State<ComposeBox> {
     final hadPaste = items.any((item) => item.type == ContextMenuButtonType.paste);
     if (hadPaste || ClipboardFiles.instance.hasFile) {
       items.removeWhere((item) => item.type == ContextMenuButtonType.paste);
-      items.add(ContextMenuButtonItem(
-        type: ContextMenuButtonType.paste,
-        onPressed: () {
-          state.hideToolbar();
-          _paste();
-        },
-      ));
+      items.add(
+        ContextMenuButtonItem(
+          type: ContextMenuButtonType.paste,
+          onPressed: () {
+            state.hideToolbar();
+            _paste();
+          },
+        ),
+      );
     }
     return AdaptiveTextSelectionToolbar.buttonItems(anchors: state.contextMenuAnchors, buttonItems: items);
   }
@@ -549,167 +601,176 @@ class _ComposeBoxState extends State<ComposeBox> {
       ),
       child: SafeArea(
         top: false,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          if (_cycle case final cycle?) ...[
-            SuggestionPanel(trigger: cycle.trigger, suggestions: cycle.list, selected: cycle.index),
-            Divider(height: 1, color: colors.divider),
-          ] else if (_trigger case final trigger?)
-            if (_suggestions(trigger) case final suggestions when suggestions.isNotEmpty) ...[
-              SuggestionPanel(trigger: trigger, suggestions: suggestions),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_cycle case final cycle?) ...[
+              SuggestionPanel(trigger: cycle.trigger, suggestions: cycle.list, selected: cycle.index),
               Divider(height: 1, color: colors.divider),
+            ] else if (_trigger case final trigger?)
+              if (_suggestions(trigger) case final suggestions when suggestions.isNotEmpty) ...[
+                SuggestionPanel(trigger: trigger, suggestions: suggestions),
+                Divider(height: 1, color: colors.divider),
+              ],
+            // Where the message goes, as a line of its own like a mail's "To":
+            // a label, the topic, and a chevron to change it.
+            if (channelWide) ...[
+              InkWell(
+                onTap: _pickTopic,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+                  child: Row(
+                    children: [
+                      Text(
+                        context.l10n.topicHint,
+                        style: TextStyle(fontFamily: fontFamily, fontSize: 13, color: colors.textTertiary),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          _topic.isEmpty && !_emptyTopicAllowed
+                              ? context.l10n.topicChoose
+                              : topicLabel(context, _topic),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: fontFamily,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
+                            fontStyle: _topic.isEmpty ? FontStyle.italic : null,
+                            color: colors.text,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Icon(Icons.unfold_more_rounded, size: 20, color: colors.textTertiary),
+                    ],
+                  ),
+                ),
+              ),
+              Divider(height: 1, indent: 16, endIndent: 16, color: colors.divider),
             ],
-          // Where the message goes, as a line of its own like a mail's "To":
-          // a label, the topic, and a chevron to change it.
-          if (channelWide) ...[
-            InkWell(
-              onTap: _pickTopic,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
-                child: Row(children: [
-                  Text(
-                    context.l10n.topicHint,
-                    style: TextStyle(fontFamily: fontFamily, fontSize: 13, color: colors.textTertiary),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      _topic.isEmpty && !_emptyTopicAllowed
-                          ? context.l10n.topicChoose
-                          : topicLabel(context, _topic),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: fontFamily,
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w600,
-                        fontStyle: _topic.isEmpty ? FontStyle.italic : null,
-                        color: colors.text,
+            if (_uploading.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Row(
+                  children: [
+                    SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2, color: primary)),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        context.l10n.uploading(_uploading.first),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall,
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Icon(Icons.unfold_more_rounded, size: 20, color: colors.textTertiary),
-                ]),
+                  ],
+                ),
               ),
-            ),
-            Divider(height: 1, indent: 16, endIndent: 16, color: colors.divider),
-          ],
-          if (_uploading.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Row(children: [
-                SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2, color: primary)),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    context.l10n.uploading(_uploading.first),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall,
+              padding: EdgeInsets.fromLTRB(4, channelWide ? 4 : 8, 8, 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  IconButton(
+                    tooltip: context.l10n.attach,
+                    onPressed: _showAttachments,
+                    icon: Icon(Icons.add_circle_outline_rounded, color: colors.textSecondary, size: 26),
                   ),
-                ),
-              ]),
-            ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(4, channelWide ? 4 : 8, 8, 8),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              IconButton(
-                tooltip: context.l10n.attach,
-                onPressed: _showAttachments,
-                icon: Icon(Icons.add_circle_outline_rounded, color: colors.textSecondary, size: 26),
-              ),
-              Expanded(
-                // Ctrl+V or ⌘V as the menu's Paste.
-                child: Actions(
-                  actions: {
-                    PasteTextIntent: CallbackAction<PasteTextIntent>(onInvoke: (_) {
-                      _paste();
-                      return null;
-                    }),
-                  },
-                    child: TextField(
-                    controller: _controller,
-                    focusNode: _focus,
-                    onChanged: _onTextChanged,
-                    // Pictures and files pasted, or inserted from the
-                    // keyboard (its clipboard, GIFs, stickers), are uploaded
-                    // and linked, as in Zulip's desktop app.
-                    contentInsertionConfiguration: ContentInsertionConfiguration(
-                      allowedMimeTypes: _insertableTypes,
-                      onContentInserted: _insertContent,
-                    ),
-                    contextMenuBuilder: _contextMenu,
-                    minLines: 1,
-                    maxLines: 6,
-                    textCapitalization: TextCapitalization.sentences,
-                    style: theme.textTheme.bodyLarge!.copyWith(fontSize: 15.5),
-                    decoration: InputDecoration(
-                      hintText: context.l10n.messageHint,
-                      isDense: true,
-                      contentPadding: const EdgeInsets.fromLTRB(16, 11, 4, 11),
-                      suffixIcon: IconButton(
-                        tooltip: context.l10n.emoji,
-                        onPressed: _pickEmoji,
-                        icon: Icon(Icons.emoji_emotions_outlined, color: colors.textSecondary),
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(22),
-                        borderSide: BorderSide.none,
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(22),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              ListenableBuilder(
-                listenable: _controller,
-                builder: (context, _) {
-                  final enabled = _controller.text.trim().isNotEmpty && !_sending;
-                  return AnimatedContainer(
-                    duration: const Duration(milliseconds: 160),
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: enabled ? primary : colors.fill,
-                      shape: BoxShape.circle,
-                    ),
-                    // Tap sends; a long press (a right click on a computer)
-                    // schedules it for later.
-                    child: Material(
-                      type: MaterialType.transparency,
-                      shape: const CircleBorder(),
-                      clipBehavior: Clip.antiAlias,
-                      child: Semantics(
-                        button: true,
-                        enabled: enabled,
-                        label: context.l10n.send,
-                        onLongPressHint: context.l10n.scheduleSend,
-                        child: InkWell(
-                          onTap: enabled ? _send : null,
-                          onLongPress: mobileLongPress(enabled ? _schedule : null),
-                          onSecondaryTap: desktopRightClick(enabled ? _schedule : null),
-                          // The plane's weight is at its tail; nudged right, it looks centered.
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: 3),
-                            child: Icon(
-                              Icons.send_rounded,
-                              color: enabled ? Colors.white : colors.textTertiary,
-                              size: 20,
-                            ),
+                  Expanded(
+                    // Ctrl+V or ⌘V as the menu's Paste.
+                    child: Actions(
+                      actions: {
+                        PasteTextIntent: CallbackAction<PasteTextIntent>(
+                          onInvoke: (_) {
+                            _paste();
+                            return null;
+                          },
+                        ),
+                      },
+                      child: TextField(
+                        controller: _controller,
+                        focusNode: _focus,
+                        onChanged: _onTextChanged,
+                        // Pictures and files pasted, or inserted from the
+                        // keyboard (its clipboard, GIFs, stickers), are uploaded
+                        // and linked, as in Zulip's desktop app.
+                        contentInsertionConfiguration: ContentInsertionConfiguration(
+                          allowedMimeTypes: _insertableTypes,
+                          onContentInserted: _insertContent,
+                        ),
+                        contextMenuBuilder: _contextMenu,
+                        minLines: 1,
+                        maxLines: 6,
+                        textCapitalization: TextCapitalization.sentences,
+                        style: theme.textTheme.bodyLarge!.copyWith(fontSize: 15.5),
+                        decoration: InputDecoration(
+                          hintText: context.l10n.messageHint,
+                          isDense: true,
+                          contentPadding: const EdgeInsets.fromLTRB(16, 11, 4, 11),
+                          suffixIcon: IconButton(
+                            tooltip: context.l10n.emoji,
+                            onPressed: _pickEmoji,
+                            icon: Icon(Icons.emoji_emotions_outlined, color: colors.textSecondary),
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(22),
+                            borderSide: BorderSide.none,
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(22),
+                            borderSide: BorderSide.none,
                           ),
                         ),
                       ),
                     ),
-                  );
-                },
+                  ),
+                  const SizedBox(width: 6),
+                  ListenableBuilder(
+                    listenable: _controller,
+                    builder: (context, _) {
+                      final enabled = _controller.text.trim().isNotEmpty && !_sending;
+                      return AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(color: enabled ? primary : colors.fill, shape: BoxShape.circle),
+                        // Tap sends; a long press (a right click on a computer)
+                        // schedules it for later.
+                        child: Material(
+                          type: MaterialType.transparency,
+                          shape: const CircleBorder(),
+                          clipBehavior: Clip.antiAlias,
+                          child: Semantics(
+                            button: true,
+                            enabled: enabled,
+                            label: context.l10n.send,
+                            onLongPressHint: context.l10n.scheduleSend,
+                            child: InkWell(
+                              onTap: enabled ? _send : null,
+                              onLongPress: mobileLongPress(enabled ? _schedule : null),
+                              onSecondaryTap: desktopRightClick(enabled ? _schedule : null),
+                              // The plane's weight is at its tail; nudged right, it looks centered.
+                              child: Padding(
+                                padding: const EdgeInsets.only(left: 3),
+                                child: Icon(
+                                  Icons.send_rounded,
+                                  color: enabled ? Colors.white : colors.textTertiary,
+                                  size: 20,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
               ),
-            ]),
-          ),
-        ]),
+            ),
+          ],
+        ),
       ),
     );
   }

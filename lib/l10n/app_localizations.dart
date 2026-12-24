@@ -1067,6 +1067,18 @@ abstract class AppLocalizations {
   /// **'Uploading {name}…'**
   String uploading(String name);
 
+  /// No description provided for @dropFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop files here to upload them'**
+  String get dropFiles;
+
+  /// No description provided for @dropNoFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders can\'t be uploaded. Drop the files in them.'**
+  String get dropNoFolders;
+
   /// No description provided for @uploadFailed.
   ///
   /// In en, this message translates to:

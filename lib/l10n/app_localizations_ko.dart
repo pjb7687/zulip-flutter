@@ -545,6 +545,12 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get dropFiles => '여기에 놓으면 파일을 올립니다';
+
+  @override
+  String get dropNoFolders => '폴더는 올릴 수 없습니다. 폴더 안의 파일을 놓으십시오.';
+
+  @override
   String uploadFailed(String name, String error) {
     return '$name을(를) 올리지 못했습니다: $error';
   }
