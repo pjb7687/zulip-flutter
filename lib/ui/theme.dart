@@ -149,7 +149,7 @@ Color _lighten(Color color, double amount) {
 const fontFamily = 'Pretendard';
 
 /// The color emoji font the Linux app brings (main.dart loads it).
-const emojiFontFamily = 'Level4 Noto Color Emoji';
+const emojiFontFamily = 'App Noto Color Emoji';
 
 /// Where Pretendard has no glyph.  Windows' emoji font has no national
 /// flags (a flag shows as two letters there): ahead of it, a font with only
